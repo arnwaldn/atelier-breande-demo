@@ -34,12 +34,20 @@ interface Props {
    * Par defaut, la marge est decorative et se tait.
    */
   expose?: boolean;
+  /**
+   * Marge d'EN-TETE : ses gestes jouent a l'ouverture de la page, en
+   * animation, 400 ms apres le premier rendu (voir .marge-active--seuil,
+   * global.css). Sans cette prop, les gestes attendent la revelation au
+   * defilement — ce qui, au chargement, ne joue jamais : la garantie n.2 de
+   * revelations.ts marque sans transition ce qui est deja a l'ecran.
+   */
+  auSeuil?: boolean;
 }
 
-const { class: className, intitule, expose = false } = Astro.props;
+const { class: className, intitule, expose = false, auSeuil = false } = Astro.props;
 ---
 
-<div class:list={['marge-active', className]}>
+<div class:list={['marge-active', auSeuil && 'marge-active--seuil', className]}>
   <slot />
   <aside class="marge-active__colonne" aria-hidden={expose ? undefined : 'true'}>
     {intitule && <p class="marge-active__intitule">{intitule}</p>}

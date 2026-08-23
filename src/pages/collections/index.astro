@@ -8,7 +8,7 @@ import AppelAction from '../../components/AppelAction.astro';
 import Visuel from '../../components/Visuel.astro';
 import { getCollection } from 'astro:content';
 import MargeActive from '../../components/MargeActive.astro';
-import dessinSuspension from '../../assets/dessins-techniques/suspension.svg?raw';
+import ChiffreMarge from '../../components/ChiffreMarge.astro';
 import { collectionsEnTete, typologies, relance, passerelleServices } from '../../data/collections';
 
 const toutesLesPieces = await getCollection('pieces');
@@ -18,6 +18,11 @@ const nombreParTypologie = new Map<string, number>();
 for (const p of pieces) {
   nombreParTypologie.set(p.data.typologie, (nombreParTypologie.get(p.data.typologie) ?? 0) + 1);
 }
+// Les années, lues dans les fiches — jamais codées en dur : une pièce de
+// plus change la borne toute seule.
+const annees = pieces.map((p) => p.data.annee);
+const anneeMin = Math.min(...annees);
+const anneeMax = Math.max(...annees);
 
 // Composition manuelle : deux rangées contenues, deux rangées plein-bord en
 // alternant le côté (jamais les deux à la fois — ADR direction artistique).
@@ -30,11 +35,10 @@ const grandeDroite = parSlug['suspension-1930'];
   title="Les pièces — Atelier Bréande (site de démonstration)"
   description="Site de démonstration : Atelier Bréande est un atelier fictif. Sept pièces sorties de l’atelier, avec leur prix et leur délai — suspensions, appliques, lampes et une restauration."
 >
-  {/* 628 px de vide mesurés à droite de l'en-tête (verifier-composition.mjs,
-      20/08). La marge reçoit l'élévation d'une suspension, POSÉE et non
-      tracée : c'est le premier bloc de la page, et l'ADR-002 interdit
-      d'animer autour de l'élément LCP, page par page. */}
-  <MargeActive>
+  {/* 628 px de vide mesurés à droite de l'en-tête (20/08). Marge d'en-tête,
+      gestes à l'ouverture (auSeuil) — ce qu'elle contient est expliqué plus
+      bas, au slot. */}
+  <MargeActive auSeuil intitule="en chiffres">
     <Bandeau jour={1}>
       <h1 class="titre-wonk max-w-2xl text-breande-paper text-[length:var(--t-section)]">
         {collectionsEnTete.titre}
@@ -59,7 +63,21 @@ const grandeDroite = parSlug['suspension-1930'];
         }
       </p>
     </Bandeau>
-    <div slot="marge" class="dessin-pose" set:html={dessinSuspension} />
+    {/* LE CHIFFRE QUI SE LEVE, à l'ouverture (23/08). L'élévation de
+        suspension qui était ici : « redondante avec une autre page, ne
+        s'anime pas, aucun intérêt » — elle est déjà sur /latelier et trois
+        fiches. À la place, trois chiffres que la page dit déjà (le sommaire
+        sous le chapo) ou que les fiches portent sans jamais l'afficher : le
+        champ `annee`, renseigné sur les sept pièces depuis l'origine. */}
+    <div slot="marge">
+      <ChiffreMarge
+        chiffres={[
+          { valeur: 'sept', legende: 'pièces sorties de l’atelier' },
+          { valeur: `${anneeMin} — ${anneeMax}`, legende: 'les années où elles sont parties' },
+          { valeur: 'cinq', legende: 'familles, de la suspension à la restauration' },
+        ]}
+      />
+    </div>
   </MargeActive>
 
   <Bandeau jour={2}>

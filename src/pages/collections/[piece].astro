@@ -14,9 +14,9 @@ import { services } from '../../data/services';
 // trait PAR FAMILLE, pas par pièce (sept fiches, cinq familles réellement
 // utilisées) : source en fichier .svg (jamais data:, refusé par
 // img-src 'self'), importée en texte brut (?raw, suffixe Vite) pour rester
-// INLINE dans le document — c'est ce qui permet à stroke-dashoffset et à
-// [data-trait-trace] de la piloter (voir demarrerDessinTechnique(),
-// effets-scroll.ts, et .dessin-technique__trait, global.css). Une balise
+// INLINE dans le document — c'est ce qui permet à stroke-dashoffset de la
+// piloter depuis le CSS (.dessin-technique__trait, global.css : un état
+// déclenché par data-revele, plus aucun script depuis le 23/08). Une balise
 // <img src="…svg"> ne l'aurait pas permis : ses <path> internes ne sont
 // alors plus atteignables ni par CSS ni par script.
 import dessinSuspension from '../../assets/dessins-techniques/suspension.svg?raw';
@@ -114,7 +114,7 @@ const lignesCaracteristiques = [
     </Bandeau>
 
     {dessinFamille && (
-      <div slot="marge" data-dessin-technique set:html={dessinFamille} />
+      <div slot="marge" data-dessin-technique data-revelation set:html={dessinFamille} />
     )}
   </MargeActive>
 

@@ -2115,6 +2115,27 @@ html.mouvement .carte-piece-large[data-revele] .carte-piece-large__cadre {
     padding-block: var(--air-courant);
   }
 }
+/* SUR UN ECRAN BAS, UNE COLONNE MIXTE NE COLLE PAS (23/08, gabarit d'Arnaud :
+   1280 x 551). Une colonne sticky plus haute que la fenetre bloque sur son
+   haut ; son bas — les chiffres, les cotes sous la vignette — n'est jamais vu
+   avant la fin de la section. A 551 px, une vignette seule fait deja 480.
+   Les colonnes MIXTES defilent donc avec le texte : elles apparaissent,
+   jouent leur geste, repartent. Les colonnes a dessin seul, bornees par la
+   hauteur, restent collantes. 44 rem = 704 px : au-dessus, tout tient. */
+@media (min-width: 64rem) and (max-height: 44rem) {
+  .marge-active__colonne:not(:has(> [data-dessin-technique]:only-child)) {
+    position: static;
+  }
+  .vignette-marge__cadre {
+    /* Hauteur POSEE et ratio lache — avec max-height ET aspect-ratio 5/4,
+       le cadre se retrecissait en largeur (289 px dans une colonne de 634,
+       bande de 262 px a droite : mesure par la garde au gabarit d'Arnaud).
+       Meme piege, meme remede que .service-travee__image. */
+    aspect-ratio: auto;
+    height: calc(100svh - 20rem);
+    width: 100%;
+  }
+}
 
 /* --------------------------------------------------------------------------
    LES GESTES DE MARGE — quatre, et quatre seulement.
@@ -2375,8 +2396,7 @@ html.mouvement
      centre entre eux. C'est le cartouche d'une planche d'architecte, pas un
      artifice pour une garde : il tient la colonne quelle que soit la
      largeur du trait qu'elle porte. */
-  .marge-active__colonne:has(> [data-dessin-technique]:only-child),
-  .marge-active__colonne:has(> .dessin-pose:only-child) {
+  .marge-active__colonne:has(> [data-dessin-technique]:only-child) {
     width: 100%;
     justify-self: stretch;
     display: grid;
@@ -2385,8 +2405,7 @@ html.mouvement
     border-top: 1px solid rgb(138 107 74 / 0.35);
     border-bottom: 1px solid rgb(138 107 74 / 0.35);
   }
-  .marge-active__colonne:has(> [data-dessin-technique]:only-child) svg,
-  .marge-active__colonne:has(> .dessin-pose:only-child) svg {
+  .marge-active__colonne:has(> [data-dessin-technique]:only-child) svg {
     /* BORNE PAR LA HAUTEUR, PAS PAR UNE LARGEUR — 23/08/2026. Le plafond
        de 34 rem etait une largeur arbitraire choisie pour que le dessin le
        plus haut tienne a l'ecran ; il bridait les dessins LARGES (la
@@ -2432,30 +2451,111 @@ html.mouvement
 /* Les <path> portent pathLength="1" (voir src/assets/dessins-techniques/) :
    la normalisation dispense de calculer la longueur réelle de chaque
    tracé, propre à chaque famille. */
+/* LE TRAIT QUI SE TRACE — refondu le 23/08/2026, et c'est la correction d'un
+   bug autant qu'un changement de geste.
+
+   LE BUG : la regle de base posait stroke-dashoffset a 1 (trait entierement
+   replie) et seul un scrub GSAP le deroulait. Sans JavaScript, en mouvement
+   reduit, ou avant que le script n'arrive : AUCUN dessin technique n'etait
+   visible, sur les 14 pages, depuis le 19/08. Regle de fer n.1 du projet
+   (« rien n'est cache sans ce script ») violee a la source. La garde de
+   composition ne l'a pas vu : elle compte un svg comme une image sans
+   regarder son rendu. Trouve par lecture des preuves, pas par un outil.
+
+   LE GESTE : le scrub suivait 700 px de defilement (start 'top 70%', end
+   '+=700'). Sur l'ecran de 551 px du client, le dessin etait au centre
+   apres 150 px et continuait de se tracer hors du regard — « l'animation ne
+   se deroule pas entierement lorsqu'elle arrive au centre ». Le trait est
+   desormais un ETAT, comme le trait de cote : replie sous html.mouvement
+   tant que le bloc n'est pas revele, deroule en --ms-balayage (2,6 s) des
+   qu'il entre a 62 % de l'ecran. Il se trace sous le regard et finit sur
+   place s'il est colle. Plus de dependance a la hauteur d'ecran, plus de
+   scrub, moins de JS (demarrerDessinTechnique est supprime).
+
+   Les <path> portent pathLength="1" (src/assets/dessins-techniques/) : la
+   normalisation dispense de calculer la longueur reelle de chaque trace. */
 .dessin-technique__trait {
   fill: none;
   stroke: var(--color-breande-laiton-clair);
   stroke-dasharray: 1;
-  stroke-dashoffset: var(--dessin-progres, 1);
+  /* TRACE par defaut : c'est l'etat sans script. */
+  stroke-dashoffset: 0;
 }
 .dessin-technique__cote {
   fill: none;
   stroke: var(--color-breande-laiton-clair);
+  opacity: 0.85;
+}
+html.mouvement [data-revelation]:not([data-revele]) .dessin-technique__trait {
+  stroke-dashoffset: 1;
+}
+html.mouvement [data-revelation]:not([data-revele]) .dessin-technique__cote {
   opacity: 0;
-  transition: opacity var(--ms-revele) var(--ease-monte);
 }
-/* LE DESSIN POSE — le meme trait, sans le geste. Reserve aux en-tetes de
-   page, ou l'ADR-002 interdit toute animation autour de l'element LCP : le
-   trait est complet des le premier rendu, les cotes avec. Aucun declencheur
-   GSAP ne le regarde (il ne porte pas data-dessin-technique). */
-.dessin-pose .dessin-technique__trait {
+html.mouvement [data-revele] .dessin-technique__trait {
   stroke-dashoffset: 0;
+  transition: stroke-dashoffset var(--ms-balayage) var(--ease-etat);
 }
-.dessin-pose .dessin-technique__cote {
+/* Les cotes se posent APRES le trait — elles attendent la fin du balayage. */
+html.mouvement [data-revele] .dessin-technique__cote {
   opacity: 0.85;
+  transition: opacity var(--ms-revele) var(--ease-monte) var(--ms-balayage);
 }
-[data-trait-trace] .dessin-technique__cote {
-  opacity: 0.85;
+/* Un conteneur de dessin ne fait pas le geste generique en plus du sien :
+   meme regle, meme raison que pour les cotes et les chiffres de marge. */
+html.mouvement [data-revelation]:has(.dessin-technique__trait):not([data-revele]) {
+  transform: none;
+}
+
+/* AU SEUIL — les marges d'en-tete. La garantie n.2 de revelations.ts marque
+   sans transition ce qui est deja a l'ecran au chargement (c'est elle qui
+   empeche le clignotement) : une transition ne peut donc jamais jouer au
+   chargement. Pour que le lampadaire de /services, les chiffres de
+   /collections et les cotes de /contact s'animent A L'OUVERTURE — ce que le
+   client demande, « ne s'anime pas du tout a l'ouverture » — leurs gestes
+   sont ici des ANIMATIONS, jouees une fois sous html.mouvement, 400 ms apres
+   le premier rendu. Sans html.mouvement : etat final, rien de cache. Le
+   dessin n'est pas l'element LCP ; l'interdiction de l'ADR-002 ne le vise
+   pas. */
+@keyframes tracer-dessin {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes poser-cote {
+  from { opacity: 0; }
+  to { opacity: 0.85; }
+}
+@keyframes ecrire-trait {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes lever-chiffre {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+html.mouvement .marge-active--seuil .dessin-technique__trait {
+  animation: tracer-dessin var(--ms-balayage) var(--ease-etat) 400ms both;
+}
+html.mouvement .marge-active--seuil .dessin-technique__cote {
+  animation: poser-cote var(--ms-revele) var(--ease-monte) calc(400ms + var(--ms-balayage)) both;
+}
+html.mouvement .marge-active--seuil .cote-marge__trait {
+  animation: ecrire-trait var(--ms-signature) var(--ease-etat) 400ms both;
+}
+html.mouvement .marge-active--seuil .chiffre-marge__valeur > span {
+  animation: lever-chiffre var(--ms-signature) var(--ease-etat) 400ms both;
+}
+html.mouvement .marge-active--seuil .cote-marge:nth-child(2) > *,
+html.mouvement .marge-active--seuil .chiffre-marge:nth-child(2) .chiffre-marge__valeur > span {
+  animation-delay: 470ms;
+}
+html.mouvement .marge-active--seuil .cote-marge:nth-child(3) > *,
+html.mouvement .marge-active--seuil .chiffre-marge:nth-child(3) .chiffre-marge__valeur > span {
+  animation-delay: 540ms;
+}
+html.mouvement .marge-active--seuil .cote-marge:nth-child(4) > *,
+html.mouvement .marge-active--seuil .chiffre-marge:nth-child(4) .chiffre-marge__valeur > span {
+  animation-delay: 610ms;
 }
 
 /* --------------------------------------------------------------------------
@@ -2478,6 +2578,26 @@ html.mouvement
   overflow: hidden;
   border-radius: 2px;
   box-shadow: var(--recoit-lumiere);
+}
+/* L'IMAGE RESTE EN FACE DU TEXTE (23/08). Une travee de service fait
+   ~1 400 px de texte (corps, listes, chiffres, etapes, pieces liees, bouton)
+   et son image 4:5 en laisse 800 vides : « encore des espaces vides », et
+   le beta-testeur avant lui — « moitie gauche vide sur 740 x 830 ». Collante
+   sous l'en-tete, bornee a la fenetre : elle accompagne la lecture, comme
+   les marges actives. */
+@media (min-width: 900px) {
+  .service-travee__image {
+    position: sticky;
+    top: calc(var(--hauteur-entete) + 2rem);
+    /* La HAUTEUR est posee et le ratio lache : avec max-height ET
+       aspect-ratio 4/5, le cadre se retrecissait en largeur (330 px au lieu
+       de 640 sur l'ecran de 551 px — vu en capture). Sur un ecran haut, la
+       hauteur disponible redonne a peu pres le 4/5 ; sur un ecran bas,
+       l'image passe en paysage et object-fit: cover recadre au centre. */
+    aspect-ratio: auto;
+    height: calc(100svh - var(--hauteur-entete) - 4rem);
+    width: 100%;
+  }
 }
 .service-travee__image picture,
 .service-travee__image img {
@@ -3446,13 +3566,31 @@ html.lenis {
 }
 @media (min-width: 64rem) {
   .procedes-dessin {
-    display: block;
+    display: grid;
   }
+}
+/* LA PLANCHE, comme les colonnes a dessin seul (23/08) : deux filets haut et
+   bas, dessin centre. Sans elle, le lampadaire (0,67 de large pour 1 de
+   haut, borne par la hauteur) restait cale a droite dans une colonne de 500
+   px — 243 px de gouttiere au gabarit large, 328 a celui d'Arnaud. */
+.procedes-dessin {
+  display: grid;
+  justify-items: center;
+  padding-block: 1.5rem;
+  border-top: 1px solid rgb(138 107 74 / 0.35);
+  border-bottom: 1px solid rgb(138 107 74 / 0.35);
 }
 .procedes-dessin svg {
   display: block;
-  width: min(100%, 34rem);
-  height: auto;
+  /* BORNE PAR LA HAUTEUR, comme les planches (23/08). Borne en largeur
+     seulement (34 rem), la suspension faisait 807 px de haut : sur l'ecran
+     de 551 px du client, « l'animation de la lampe est trop grosse, ce qui
+     ne la rend pas visible en entier ». Meme formule que
+     .marge-active__colonne svg : ce qui reste sous l'en-tete, moins une
+     respiration. */
+  height: calc(100svh - var(--hauteur-entete) - 9rem);
+  width: auto;
+  max-width: 100%;
   opacity: 0.72;
 }
 

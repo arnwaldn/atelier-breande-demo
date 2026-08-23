@@ -47,7 +47,14 @@ export default defineConfig({
       name: 'desktop-1280',
       use: {
         ...devices['Desktop Chrome'],
-        viewport: { width: 1280, height: 800 },
+        // 551 et non 800 (23/08/2026) : c'est la hauteur UTILE de l'ecran
+      // d'Arnaud, a l'echelle Windows 150 % — le seul humain qui regarde ce
+      // site tous les jours, et le gabarit de toutes ses captures. 800
+      // n'etait la hauteur de personne. Etabli le 19/08 au beta-test in vivo
+      // (global.css:206), jamais reporte dans le harnais : quatre jours de
+      // controles a 900 px de haut ont laisse passer six defauts qu'il a vus
+      // en une minute.
+      viewport: { width: 1280, height: 551 },
       },
     },
   ],

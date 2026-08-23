@@ -155,17 +155,16 @@ const imagesFamilles: Record<string, { image: ImageMetadata; alt: string }> = {
         ))
       }
       </div>
-      {/* data-dessin-technique n'est PAS decoratif : c'est lui que
-          demarrerDessinTechnique() cherche (effets-scroll.ts) pour poser
-          --dessin-progres. Sans lui, le CSS laisse stroke-dashoffset a sa
-          valeur de repli (1), soit un trait entierement decale : le SVG est
-          dans le DOM, visible, opacite 1... et ne trace AUCUN trait. Oubli du
-          20/08/2026, trouve a l'ecran : un tiers de la largeur reste noir sur
-          1 578 px de haut, et la page ne gagne pas un point d'occupation. */}
+      {/* data-revelation declenche le trait (etat CSS depuis le 23/08, voir
+          .dessin-technique__trait) ; data-dessin-technique reste le marqueur
+          du dessin pour le CSS de la planche. Le scrub GSAP qui vivait ici a
+          ete supprime : sur l'ecran de 551 px du client, le dessin etait au
+          centre bien avant la fin de ses 700 px de tracé. */}
       <aside
         class="procedes-dessin"
         aria-hidden="true"
         data-dessin-technique
+        data-revelation
         set:html={dessinProcedes}
       />
     </div>
@@ -205,7 +204,7 @@ const imagesFamilles: Record<string, { image: ImageMetadata; alt: string }> = {
     </table>
     <p class="mesure mt-6 text-breande-muted">{laLumiere.note}</p>
     </Bandeau>
-    <div slot="marge" data-dessin-technique set:html={dessinVerriere} />
+    <div slot="marge" data-dessin-technique data-revelation set:html={dessinVerriere} />
   </MargeActive>
 
   {/* LA COUPE DE MATIÈRE — moment de bravoure n°3, passé en plein-bord

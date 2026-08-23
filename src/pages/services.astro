@@ -25,14 +25,20 @@ import {
   appelServices,
 } from '../data/services';
 import { faqServices } from '../data/faq';
-import imageCreation from '../assets/services/creation.jpg';
-import imageRestauration from '../assets/services/restauration.jpg';
-import imageConseil from '../assets/services/conseil.jpg';
+// TROIS PHOTOS A ELLES (23/08) — le client : « trois photos absolument
+// identiques a celles de la premiere animation de l'accueil ». C'etait vrai :
+// les memes fichiers, importes des deux cotes. Le ruban de l'accueil garde
+// les siennes (l'accroche) ; les travees, qui DETAILLENT le service,
+// montrent un geste que l'accroche ne montre pas. Vues d'atelier generees,
+// sans lieu ni enseigne ni texte identifiable.
+import imageCreation from '../assets/services/creation-brasure.jpg';
+import imageRestauration from '../assets/services/restauration-cable.jpg';
+import imageConseil from '../assets/services/conseil-ampoules.jpg';
 
 const imagesServices: Record<string, { image: ImageMetadata; alt: string }> = {
-  creation: { image: imageCreation, alt: 'Croquis à l’échelle 1 et gabarit de carton, punaisés au mur de l’atelier' },
-  restauration: { image: imageRestauration, alt: 'Suspension ancienne démontée sur l’établi, câblage textile déposé' },
-  conseil: { image: imageConseil, alt: 'Plan d’éclairage annoté et ampoules d’essai posées sur une table' },
+  creation: { image: imageCreation, alt: 'La brasure à l’argent : une collerette de laiton dans l’étau, la flamme du chalumeau sur le joint' },
+  restauration: { image: imageRestauration, alt: 'Sur l’établi, un câble textile usé et sa douille à côté du câble neuf ocre et de sa douille de laiton' },
+  conseil: { image: imageConseil, alt: 'Trois ampoules d’essai allumées sur un appui de fenêtre, le soir, de l’ambre au blanc chaud' },
 };
 
 // Un extrait court des huit étapes, dans chaque travée — la frise complète
@@ -53,17 +59,19 @@ const nomParPiece = new Map(
   description="Site de démonstration : Atelier Bréande est un atelier fictif. Création sur mesure, restauration de luminaires anciens et conseil en éclairage — prix, délais et huit étapes détaillées."
 >
   {/* 656 px de vide mesurés à droite de l'en-tête. La marge reçoit
-      l'élévation du lampadaire — aucune animation ici : c'est le premier
-      bloc de la page, et l'ADR-002 interdit d'animer autour de l'élément
-      LCP page par page. Le dessin est simplement posé, trait complet. */}
-  <MargeActive>
+      l'élévation du lampadaire, qui SE TRACE à l'ouverture (23/08 — le
+      client : « ne s'anime pas du tout à l'ouverture »). Je l'avais posé
+      sans geste par prudence LCP ; or le dessin n'est pas l'élément LCP, et
+      l'interdiction de l'ADR-002 ne vise que lui. auSeuil : animation CSS,
+      400 ms après le premier rendu, état final sans script. */}
+  <MargeActive auSeuil>
     <Bandeau jour={1}>
       <h1 class="titre-wonk max-w-2xl text-breande-paper text-[length:var(--t-section)]">
         {servicesEnTete.titre}
       </h1>
       <p class="mesure-large mt-4 text-breande-muted">{servicesEnTete.chapo}</p>
     </Bandeau>
-    <div slot="marge" class="dessin-pose" set:html={dessinLampadaire} />
+    <div slot="marge" data-dessin-technique set:html={dessinLampadaire} />
   </MargeActive>
 
   {
@@ -85,7 +93,7 @@ const nomParPiece = new Map(
           <div class="service-travee" data-revelation={i === 0 ? undefined : true}>
             <div
               class:list={[
-                'aspect-[4/5] overflow-hidden rounded-[2px] shadow-[var(--recoit-lumiere)]',
+                'service-travee__image',
                 i !== 0 && 'volet-image',
                 cote === 'droite'
                   ? 'md:order-1 bandeau__deborde-gauche'

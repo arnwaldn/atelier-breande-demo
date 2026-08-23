@@ -80,8 +80,18 @@ import {
 const executer = promisify(execFile);
 
 const PORT_PAR_DEFAUT = 4341;
-const LARGEUR_VIEWPORT = 1440;
-const HAUTEUR_VIEWPORT = 900;
+/*
+ * DEUX GABARITS, et le second est celui d'Arnaud — 23/08/2026. La garde ne
+ * mesurait qu'en 1440 × 900 ; son ecran utile fait 1280 × 551 (echelle
+ * Windows 150 %, etabli le 19/08). La largeur change les colonnes ; la
+ * HAUTEUR change la taille des dessins bornes par la fenetre, donc les
+ * gouttieres. Six defauts vus par lui en une minute sur des pages que cette
+ * garde certifiait : elle regardait un ecran que personne n'a.
+ */
+const GABARITS = [
+  { nom: 'large', largeur: 1440, hauteur: 900 },
+  { nom: 'arnaud', largeur: 1280, hauteur: 551 },
+];
 const BANDE_VIDE_MAX_PX = 120; // ADR-002 § Recette, point 2 — appliqué à la lettre.
 
 /*
@@ -150,6 +160,16 @@ const EXCEPTIONS = [
       'Même accordéon que /services « faq », même motif, même raison : la plage entre la question ' +
       'et sa commande « + / − » est la zone de clic, fermée par un filet de bord à bord.',
   },
+  {
+    page: '/',
+    cle: 'texte:Nous ne savons pas dessiner un luminaire sans savoir où il ira.',
+    raison:
+      "LA PHRASE SEULE : une ligne de grande casse (--t-section) sans plafond de largeur, sur deux " +
+      "lignes. Sa première ligne s’arrête où finissent ses mots — à 1280, 261 px avant le bord ; à " +
+      "1440, elle touche presque. Ce n’est pas une colonne étroite dans une page large (le défaut que " +
+      "l’ADR-002 vise), c’est un titre d’affiche, et un titre ne se justifie pas. Le bêta-testeur du " +
+      "23/08 l’a validée telle quelle : « c’est juste, c’est beau, ce n’est pas trop ».",
+  },
   // Exemple de forme attendue pour une future exception, laissé en
   // commentaire pour ne pas être pris pour une exception active :
   // { page: '/contact/', cle: 'titre-faq-contact', raison: 'Bloc de question unique, centré à dessein — direction artistique du 19/08.' },
@@ -157,7 +177,8 @@ const EXCEPTIONS = [
 
 function estExempte(cheminPage, cle) {
   if (!cle) return null;
-  return EXCEPTIONS.find((e) => e.page === cheminPage && e.cle === cle) ?? null;
+  const chemin = cheminPage.split(' @')[0];
+  return EXCEPTIONS.find((e) => e.page === chemin && e.cle === cle) ?? null;
 }
 
 /**
@@ -633,19 +654,21 @@ async function principal() {
     // raison est développée dans l'en-tête du fichier : sans elle, le
     // contenu sous la ligne de flottaison n'est jamais révélé et la garde
     // se trompe de cible sur toutes les sections basses.
+    for (const gabarit of GABARITS) {
     const contexte = await navigateur.newContext({
-      viewport: { width: LARGEUR_VIEWPORT, height: HAUTEUR_VIEWPORT },
+      viewport: { width: gabarit.largeur, height: gabarit.hauteur },
       reducedMotion: 'reduce',
     });
     const page = await contexte.newPage();
 
-    console.log(`  Composition mesurée en ${LARGEUR_VIEWPORT}×${HAUTEUR_VIEWPORT}, seuil ${BANDE_VIDE_MAX_PX} px.`);
+    console.log('');
+    console.log(`  Composition mesurée en ${gabarit.largeur}×${gabarit.hauteur} (${gabarit.nom}), seuil ${BANDE_VIDE_MAX_PX} px.`);
     console.log('');
     ligneEnTete();
 
     for (const fichier of pages) {
-      const urlPage = urlDepuisFichier(fichier);
-      const reponse = await page.goto(new URL(urlPage, service.base).toString(), { waitUntil: 'load' });
+      const urlPage = urlDepuisFichier(fichier) + ` @${gabarit.nom}`;
+      const reponse = await page.goto(new URL(urlPage.split(' @')[0], service.base).toString(), { waitUntil: 'load' });
       if (!reponse || !reponse.ok()) {
         echecs += 1;
         console.log(`${'ECHEC'.padEnd(7)}${tronque(urlPage, LARGEUR_PAGE_COL - 1).padEnd(LARGEUR_PAGE_COL)}` +
@@ -672,8 +695,10 @@ async function principal() {
         if (exempte) exemptees += 1;
       }
     }
+    await contexte.close();
+    }
 
-    console.log('-'.repeat(7 + LARGEUR_PAGE_COL + LARGEUR_SECTION_COL + 9 + 9 + 8));
+    console.log('-'.repeat(7 + LARGEUR_PAGE_COL + LARGEUR_SECTION_COL + 9 + 9 + 9 + 8));
     if (echecs > 0) {
       const lignes = [`ÉCHEC — ${echecs} section(s) avec une bande vide de plus de ${BANDE_VIDE_MAX_PX} px :`, ''];
       for (const e of echecsDetail) {
@@ -694,7 +719,7 @@ async function principal() {
     }
 
     const suffixeExemptees = exemptees > 0 ? ` (dont ${exemptees} exemptée(s), voir EXCEPTIONS)` : '';
-    console.log(`OK — aucune bande vide au-delà de ${BANDE_VIDE_MAX_PX} px sur ${pages.length} page(s)${suffixeExemptees}.`);
+    console.log(`OK — aucune bande vide au-delà de ${BANDE_VIDE_MAX_PX} px sur ${pages.length} page(s) × ${GABARITS.length} gabarits${suffixeExemptees}.`);
   } finally {
     await navigateur.close();
     await service.arreter();

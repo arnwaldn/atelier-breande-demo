@@ -36,7 +36,7 @@ function tyDepuisTransform(transform) {
 }
 
 const navigateur = await chromium.launch();
-const page = await navigateur.newPage({ viewport: { width: 1440, height: 900 } });
+const page = await navigateur.newPage({ viewport: { width: 1280, height: 551 } });
 
 const resultats = [];
 

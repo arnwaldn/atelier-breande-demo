@@ -645,37 +645,14 @@ function demarrerLumiereRasante(grille: HTMLElement): (() => void) | void {
 }
 
 /* ==========================================================================
-   LE DESSIN TECHNIQUE QUI SE POSE (fiche de pièce) — un trait au
-   stroke-dashoffset (pathLength="1" sur chaque <path>, voir les fichiers
-   src/assets/dessins-techniques/*.svg : la normalisation évite tout calcul
-   de longueur réelle de tracé) puis, une fois le trait complet, les cotes
-   se posent en fondu (voir [data-trait-trace] .dessin-technique__cote,
-   global.css). Révélation DÉFINITIVE (même garantie que revelations.ts et
-   la frise des étapes) : l'attribut n'est jamais retiré.
+   LE DESSIN TECHNIQUE — SUPPRIME D'ICI LE 23/08/2026. Il se tracait en scrub
+   sur 700 px de defilement ; sur l'ecran de 551 px du client il etait au
+   centre apres 150 px et finissait hors du regard. Et sa regle de base
+   laissait le trait replie sans script : aucun dessin visible en mouvement
+   reduit, sur 14 pages, depuis le 19/08. Le trait est desormais un ETAT CSS
+   pilote par data-revele, comme le trait de cote — voir
+   .dessin-technique__trait dans global.css. Un ecrivain de moins.
    ========================================================================== */
-const SELECTEUR_DESSIN = '[data-dessin-technique]';
-const MARQUE_TRAIT_TRACE = 'data-trait-trace';
-
-function demarrerDessinTechnique(aside: HTMLElement): (() => void) | void {
-  const declencheur = ScrollTrigger.create({
-    trigger: aside,
-    start: 'top 70%',
-    end: '+=700',
-    scrub: 0.5,
-    onUpdate: (soi) => {
-      aside.style.setProperty('--dessin-progres', (1 - soi.progress).toFixed(3));
-      if (soi.progress >= 1) aside.setAttribute(MARQUE_TRAIT_TRACE, '');
-    },
-  });
-
-  return () => {
-    declencheur.kill();
-    aside.style.removeProperty('--dessin-progres');
-    // Rien n'est abandonné à mi-trait : comme la frise, on complète plutôt
-    // que d'effacer.
-    aside.setAttribute(MARQUE_TRAIT_TRACE, '');
-  };
-}
 
 /* ==========================================================================
    LE SURVOL DE PROXIMITÉ (grilles de pièces) — préalable : réparer le halo
@@ -769,16 +746,6 @@ export function demarrerEffetsScroll(): (() => void) | void {
   for (const grille of document.querySelectorAll<HTMLElement>(SELECTEUR_LUMIERE_RASANTE)) {
     const nettoyage = demarrerLumiereRasante(grille);
     if (nettoyage) nettoyages.push(nettoyage);
-  }
-  // Le dessin technique ne vit que dans la marge active, qui n'existe qu'à
-  // partir de 64 rem (voir .marge-active__colonne, global.css : display:none
-  // en dessous) — même seuil que le ruban, un déclencheur GSAP sur un
-  // élément display:none n'a aucune géométrie sensée à mesurer.
-  if (window.matchMedia(SEUIL_DESKTOP).matches) {
-    for (const aside of document.querySelectorAll<HTMLElement>(SELECTEUR_DESSIN)) {
-      const nettoyage = demarrerDessinTechnique(aside);
-      if (nettoyage) nettoyages.push(nettoyage);
-    }
   }
   for (const grille of document.querySelectorAll<HTMLElement>(SELECTEUR_GRILLE_PIECES)) {
     const nettoyage = demarrerProximite(grille);

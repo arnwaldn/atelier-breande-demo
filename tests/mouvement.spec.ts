@@ -29,6 +29,19 @@ test.describe('couche de mouvement', () => {
       });
       expect(elementsOpaciteNulle, `élément(s) à opacité 0 sur ${p.chemin} sans JavaScript`).toBe(0);
 
+      // LES DESSINS TECHNIQUES AUSSI — ajouté le 23/08/2026 après un bug de
+      // quatre jours : leur trait partait replié (stroke-dashoffset: 1) et
+      // seul un script le déroulait. Sans JavaScript ou en mouvement réduit,
+      // AUCUN dessin n'était visible sur les 14 pages — et ce test ne le
+      // voyait pas, parce qu'il ne regardait que l'opacité des blocs. La
+      // règle de fer n° 1 vaut pour tout ce qui peint : un trait replié à 1
+      // est aussi invisible qu'un bloc à opacité 0.
+      const traitsReplies = await page.evaluate(() => {
+        const traits = Array.from(document.querySelectorAll<SVGPathElement>('.dessin-technique__trait'));
+        return traits.filter((t) => parseFloat(getComputedStyle(t).strokeDashoffset) > 0.05).length;
+      });
+      expect(traitsReplies, `trait(s) de dessin technique replié(s) sur ${p.chemin} sans JavaScript`).toBe(0);
+
       // html.mouvement ne doit jamais être posée sans le script qui la pose :
       // sa présence sans JS signalerait une classe écrite dans le HTML statique.
       const classeMouvement = await page.evaluate(() =>

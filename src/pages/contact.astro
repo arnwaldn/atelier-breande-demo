@@ -6,6 +6,8 @@ import matiereContact from '../assets/atelier/matiere-laiton.jpg';
 import TitreSection from '../components/TitreSection.astro';
 import Accordeon from '../components/Accordeon.astro';
 import ContactForm from '../components/ContactForm.astro';
+import MargeActive from '../components/MargeActive.astro';
+import CoteMarge from '../components/CoteMarge.astro';
 import {
   titreContact,
   contactEnTete,
@@ -27,8 +29,20 @@ import { faqContact } from '../data/faq';
     désactivé doit rester lisible sans défiler à 360 px (E2, critère
     d'acceptation testé). Deux sections empilées auraient ajouté un plein
     padding-block de trop entre le titre et le formulaire.
+
+    LA MARGE D'EN-TETE (23/08 — le client : « un espace vide a combler en
+    tete de page sur la droite »). Elle n'enveloppe QUE le seuil (titre +
+    chapo) : les colonnes du formulaire, en dessous, occupent deja toute la
+    largeur et n'ont pas de marge a peupler — enveloppees, elles se
+    retrouvaient serrees dans la colonne du recit (vu en capture a 1280 x
+    551). Deux bandeaux, donc, mais le second a un air reduit (serie) pour
+    que la mention « formulaire de demonstration » reste lisible sans
+    defiler a 360 px — critere E2, verifie a la campagne. Les trois cotes
+    s'ecrivent a l'ouverture (auSeuil) et REPRENNENT ce que la page dit plus
+    bas : le telephone et les horaires sont dans les blocs de droite.
   */}
-  <Bandeau jour={4}>
+  <MargeActive auSeuil intitule="joindre l’atelier">
+  <Bandeau jour={4} air="serie">
     {/*
       LE SEUL GESTE SIGNATURE DE CETTE PAGE (recette DA du 19/08) : trois
       lignes montantes, décalées de 60 ms, sans script — voir
@@ -42,8 +56,20 @@ import { faqContact } from '../data/faq';
       <span class="titre-contact__ligne titre-contact__ligne--3">{titreContact[2]}</span>
     </h1>
     <p class="mesure-large mt-4 text-breande-muted">{contactEnTete.chapo}</p>
+  </Bandeau>
+  <div slot="marge">
+    <CoteMarge
+      cotes={[
+        { valeur: identite.telephone, legende: 'plutôt en fin de matinée ou après 16 h' },
+        { valeur: 'mardi — vendredi', legende: '9 h – 12 h 30 et 14 h – 18 h' },
+        { valeur: 'samedi matin', legende: 'sur rendez-vous' },
+      ]}
+    />
+  </div>
+  </MargeActive>
 
-    <div class="contact-colonnes mt-10">
+  <Bandeau jour={4} air="serie">
+    <div class="contact-colonnes">
       <div>
         <ContactForm />
       </div>

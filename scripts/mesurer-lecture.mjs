@@ -28,7 +28,7 @@ const ZONE_HAUT = 0.33;
 const ZONE_BAS = 0.66;
 
 const nav = await chromium.launch();
-const page = await nav.newPage({ viewport: { width: 1440, height: 900 } });
+const page = await nav.newPage({ viewport: { width: 1280, height: 551 } });
 
 console.log(`PROTOCOLE DU LECTEUR — crans de ${CRAN} px, pause ${PAUSE} ms, zone de lecture ${ZONE_HAUT * 100}-${ZONE_BAS * 100} %`);
 console.log('Opacite relevee a l INSTANT ou le haut du bloc entre dans la zone de lecture.');
