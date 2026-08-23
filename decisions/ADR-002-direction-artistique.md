@@ -192,3 +192,34 @@ que personne ne fait pour lire.
 `scaleX(0)` hors de `html.mouvement` — invisibles sans script. Tout état de
 départ d'une animation vit sous `html.mouvement`, sans exception.
 
+## Amendement du 23/08/2026 au soir — le gabarit, et le trait qui est un état
+
+**Le gabarit de recette est 1280 × 551.** C'est l'écran utile du client
+(échelle Windows 150 %). Toutes les recettes ci-dessus qui disent « à 1440 »
+se jouent **d'abord à 1280 × 551**, puis à 1440 × 900. Six défauts vus par
+lui en une minute, après un lot certifié aux deux gabarits de personne (mon
+1440 × 900, le 1280 × 800 du harnais). Ce qui en découle pour la composition :
+une colonne collante doit tenir dans 551 moins l'en-tête, sinon elle défile ;
+un cadre borné par `max-height` **lâche son `aspect-ratio`** (sinon il se
+rétrécit en largeur) ; un dessin est borné par la hauteur d'écran et reçoit
+la planche s'il est étroit.
+
+**Le trait qui se trace est un état, pas un scrub.** Il suivait 700 px de
+défilement ; à 551 de haut, il finissait hors du regard. Il est désormais
+piloté par `data-revele` comme le trait de cote : replié sous `html.mouvement`
+tant que le bloc n'est pas révélé, déroulé en `--ms-balayage` dès qu'il entre
+à 62 %, fini sur place s'il est collé. **Et tracé par défaut** — la règle de
+base laissait le trait replié depuis le 19/08 : sans script, en mouvement
+réduit, aucun dessin n'était visible. Règle de fer n° 1, violée à la source,
+jamais vue par une garde qui comptait les SVG sans regarder leur rendu. Un
+test le garde désormais (`tests/mouvement.spec.ts`).
+
+**Les marges d'en-tête s'animent à l'ouverture**, en animation CSS (la
+garantie n° 2 de `revelations.ts` empêche toute transition au chargement).
+L'interdiction « jamais d'animation sur l'élément LCP » ne vise que lui ; un
+dessin ou un chiffre à côté du titre n'est pas le LCP.
+
+**Les photos des travées de `/services` sont distinctes de celles du ruban**
+de l'accueil — les mêmes fichiers étaient importés des deux côtés. L'accroche
+et le détail ne montrent pas le même geste.
+

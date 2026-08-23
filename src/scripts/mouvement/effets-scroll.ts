@@ -584,9 +584,24 @@ const SEUIL_TITRE_DISTANCE_PX = 400;
 const SEUIL_TITRE_TRANSLATION_PX = -40;
 
 function demarrerSeuilTitre(bloc: HTMLElement): () => void {
+  // CALIBRE SUR LA HAUTEUR REELLE DU HEROS, pas sur 400 px fixes (23/08,
+  // beta-test au gabarit 551). Le heros fait ~780 px : sur un ecran de
+  // 900 il est passe quand le bloc a fini de s'effacer ; sur un ecran de
+  // 551, il en reste 230 px a l'ecran — une photo sombre sans rien, un
+  // ecran entier a 0,04 % d'encre, « impression d'une page qui n'a pas fini
+  // de charger ». Le bloc s'efface donc PENDANT qu'il sort : la course est
+  // la hauteur du heros moins un ecran, bornee par la valeur d'origine pour
+  // les ecrans hauts ou le heros tient entierement.
+  const heros = bloc.closest<HTMLElement>('section') ?? bloc;
+  // La course EST la hauteur du heros : opacite 1 quand il est plein ecran,
+  // 0 quand il est sorti — le texte reste lisible tant qu'il reste du heros
+  // a l'ecran, quelle que soit la hauteur de la fenetre. (Premiere version :
+  // hauteur - ecran + 400. A mi-course l'opacite tombait a 0,28, sous le
+  // seuil de lisibilite — mesure au gabarit 551, ecran c3 toujours a 0,04 %.)
+  const course = Math.max(SEUIL_TITRE_DISTANCE_PX, heros.getBoundingClientRect().height);
   const declencheur = ScrollTrigger.create({
     start: 0,
-    end: SEUIL_TITRE_DISTANCE_PX,
+    end: course,
     scrub: 0.4,
     onUpdate: (soi) => {
       bloc.style.setProperty('--seuil-titre-opacite', (1 - soi.progress).toFixed(3));

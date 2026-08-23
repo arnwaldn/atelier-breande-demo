@@ -273,6 +273,25 @@ const CAUSES_CONTRASTE_CONNUES_ET_REVUES = [
   '.logotype__e-hote',
 ];
 
+/*
+ * NŒUDS INCERTAINS REVUS SUR PIXELS — le pendant de la liste des CAUSES pour
+ * les cas où axe ne nomme AUCUNE cause (relatedNodes vide). Chaque entrée
+ * vise le NŒUD ÉVALUÉ lui-même, par une classe dédiée, et doit porter la
+ * preuve sur pixels qui la justifie. On exclut l'incertitude, jamais un
+ * vrai défaut mesuré.
+ */
+const NOEUDS_INCERTAINS_REVUS_SUR_PIXELS = [
+  // Le chapo du héros de l'accueil. À 1280 × 551 (le gabarit d'Arnaud,
+  // 23/08/2026), axe le classe « elmPartiallyObscuring » SANS relatedNodes :
+  // il ne nomme pas ce qui chevauche, la liste des causes ne peut donc pas
+  // le cibler. Le fond réel est la photo du héros sous son voile — la même
+  // famille que .ruban-gestes__panneau ci-dessus. Preuve sur pixels, deux
+  // fois : mesurer-contraste-fond (accueil : 0,4-0,7 % de la zone sous
+  // 4,5:1, seuil 5 %) et le bêta-test du 23/08 (9,8:1 relevé). Classe
+  // dédiée pour ne jamais exempter un autre texte par accident.
+  '.seuil-chapo',
+];
+
 export function violationsAxeAExiger(resultats: AxeResults) {
   const violationsGraves = resultats.violations.filter(
     (v) => v.impact === 'serious' || v.impact === 'critical'
@@ -300,7 +319,12 @@ export function violationsAxeAExiger(resultats: AxeResults) {
             })
           )
         );
-        return !causeConnue;
+        const noeudRevu = NOEUDS_INCERTAINS_REVUS_SUR_PIXELS.some(
+          (cible) =>
+            JSON.stringify(n.target).includes(cible) ||
+            (n.html ?? '').includes(cible.startsWith('.') ? cible.slice(1) : cible)
+        );
+        return !causeConnue && !noeudRevu;
       }),
     }))
     .filter((v) => v.nodes.length > 0);

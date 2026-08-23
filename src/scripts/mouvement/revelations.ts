@@ -52,7 +52,19 @@ const MARQUE = 'data-revele';
 // encore invisible) est garde par le seuil a 0,01 et par le meme protocole.
 const MARGE = '0px 0px -38% 0px';
 
+/** Les blocs HAUTS (cartes a image, vignettes) ont leur propre ligne de
+ *  declenchement, moins profonde. -38 % est calibre pour du TEXTE : l'oeil
+ *  lit le tiers median, le geste doit s'y jouer. Un bloc de 300 px et plus
+ *  occupe deja le bas de l'ecran quand son haut atteint 62 % — l'attendre
+ *  laissait un ecran au deux tiers vide pendant un cran entier (mesure au
+ *  gabarit 551 sur /collections, crans 3/9/13/22 sous 0,4 % d'encre). Sa
+ *  revelation se voit sur toute sa surface : il part des qu'il est
+ *  franchement entre. */
+const MARGE_BLOCS_HAUTS = '0px 0px -15% 0px';
+const HAUTEUR_BLOC_HAUT_PX = 260;
+
 let observateur: IntersectionObserver | null = null;
+let observateurHaut: IntersectionObserver | null = null;
 
 function estDansLaFenetre(element: Element): boolean {
   const boite = element.getBoundingClientRect();
@@ -112,22 +124,25 @@ function armer(): void {
   }
   racine.classList.add('mouvement');
 
-  observateur = new IntersectionObserver(
-    (entrees) => {
-      for (const entree of entrees) {
-        if (!entree.isIntersecting) continue;
-        entree.target.setAttribute(MARQUE, '');
-        // Garantie n° 3 — définitif.
-        observateur?.unobserve(entree.target);
-      }
-    },
-    { rootMargin: MARGE, threshold: 0.01 }
-  );
+  const surEntree = (entrees: IntersectionObserverEntry[]) => {
+    for (const entree of entrees) {
+      if (!entree.isIntersecting) continue;
+      entree.target.setAttribute(MARQUE, '');
+      // Garantie n° 3 — définitif.
+      observateur?.unobserve(entree.target);
+      observateurHaut?.unobserve(entree.target);
+    }
+  };
+  observateur = new IntersectionObserver(surEntree, { rootMargin: MARGE, threshold: 0.01 });
+  observateurHaut = new IntersectionObserver(surEntree, {
+    rootMargin: MARGE_BLOCS_HAUTS,
+    threshold: 0.01,
+  });
 
   for (const element of elements) {
-    if (!element.hasAttribute(MARQUE)) {
-      observateur.observe(element);
-    }
+    if (element.hasAttribute(MARQUE)) continue;
+    const haut = element.getBoundingClientRect().height >= HAUTEUR_BLOC_HAUT_PX;
+    (haut ? observateurHaut : observateur).observe(element);
   }
 
   // Ceinture de la garantie n° 5 : à CHAQUE retour de visibilité, ce qui est
@@ -140,6 +155,7 @@ function armer(): void {
       if (!element.hasAttribute(MARQUE) && estDansLaFenetre(element)) {
         element.setAttribute(MARQUE, '');
         observateur?.unobserve(element);
+        observateurHaut?.unobserve(element);
       }
     }
   };
@@ -155,6 +171,8 @@ let rattrapage: (() => void) | null = null;
 export function arreterRevelations(): void {
   observateur?.disconnect();
   observateur = null;
+  observateurHaut?.disconnect();
+  observateurHaut = null;
   // Si le dispositif attendait encore sa première visibilité, on débranche
   // l'armement : il ne doit pas rallumer un mécanisme qu'on vient d'éteindre.
   armementDiffere?.();

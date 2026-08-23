@@ -75,11 +75,16 @@ const piecesVedettes = await Promise.all(
         (le LCP) ne bouge jamais ; seul ce calque de titre se retire sur les
         400 premiers pixels de défilement, voir demarrerSeuilTitre() dans
         effets-scroll.ts et --seuil-titre-opacite/-y dans global.css. */}
-    <div data-seuil-titre class="relative mx-auto flex min-h-[max(72vh,480px)] max-w-[108rem] flex-col justify-end px-4 pt-40 pb-12 sm:px-8 sm:pt-32 md:px-12 md:pb-16">
+    <div data-seuil-titre class="relative mx-auto flex min-h-[max(72vh,480px)] max-w-[108rem] flex-col justify-end px-4 pt-[clamp(5rem,14svh,10rem)] pb-12 sm:px-8 md:px-12 md:pb-16">
       <h1 class="titre-wonk max-w-3xl text-breande-paper text-[length:var(--t-seuil)] leading-[1.02]">
         {titreSeuil[0]}<br />{titreSeuil[1]}<br />{titreSeuil[2]}
       </h1>
-      <p class="mesure-large mt-5 text-base text-breande-paper/85 sm:text-lg">{chapeau}</p>
+      {/* OPAQUE, pas /85 (23/08) : un texte semi-transparent sur photo oblige
+          axe a resoudre le fond exact — il bute sur le chevauchement partiel
+          avec la boite de l'echelle des kelvins (fixe, 64 px, pleine
+          hauteur) et sort une violation « serious » au gabarit 551. Un texte
+          sur photo est opaque ; c'est aussi plus lisible. */}
+      <p class="seuil-chapo mesure-large mt-5 text-base text-breande-paper sm:text-lg">{chapeau}</p>
       <div class="mt-8 flex flex-wrap gap-4">
         <AppelAction texte={appelFinal.bouton} href={appelFinal.href} variante="plein" />
         <AppelAction texte={appelFinal.boutonSecondaire} href={appelFinal.hrefSecondaire} variante="filet" />
@@ -91,8 +96,13 @@ const piecesVedettes = await Promise.all(
     </div>
   </section>
 
-  {/* 2 — LES REPÈRES */}
-  <Bandeau jour={1} ariaLabel="Repères de l’atelier">
+  {/* 2 — LES REPÈRES. air="serie" (23/08) : c'est le premier bloc apres le
+      heros, et sur l'ecran de 551 px du client, l'air courant (80 px) plus
+      les 160 px de photo au-dessus du titre du heros (pt-40, ramene a un
+      clamp sur la hauteur) laissaient DEUX ecrans sans encre entre le
+      titre du heros et le premier repere — « impression d'une page qui n'a
+      pas fini de charger » (beta-test au gabarit, crans 3-4 a 0,04 %). */}
+  <Bandeau jour={1} air="serie" ariaLabel="Repères de l’atelier">
     <div class="grille-reperes">
       {
         reperes.map((r, i) => (

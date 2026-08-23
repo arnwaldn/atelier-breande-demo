@@ -140,10 +140,14 @@ const imagesFamilles: Record<string, { image: ImageMetadata; alt: string }> = {
         d'exécution) et il existe déjà dans le dépôt : poids nul, trait de
         laiton, aucune image à produire. */}
     <div class="procedes-avec-dessin mt-8">
-      <div class="frise-procedes" data-revelation>
+      {/* Chaque etape se revele pour elle-meme (23/08, beta-test au gabarit
+          551) : huit etapes sous un seul data-revelation = 1 600 px qui
+          attendaient que le HAUT de la frise atteigne 62 % pour apparaitre
+          d'un coup. Un grand bloc ne se revele jamais d'un coup. */}
+      <div class="frise-procedes">
       {
         procedes.map((procede) => (
-          <div class="frise-procede">
+          <div class="frise-procede" data-revelation>
             <span class="frise-procede__numero" aria-hidden="true">
               {String(procede.numero).padStart(2, '0')}
             </span>

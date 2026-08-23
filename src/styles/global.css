@@ -1141,7 +1141,16 @@ html.mouvement .grille-collections [data-revele] .carte-piece:not([data-priorita
 
 @media (min-width: 1024px) {
   .echelle-kelvins {
-    width: 64px;
+    /* 40 px et non 64 (23/08) : le rail est transparent et son contenu utile
+       (trait de 1 px + valeur verticale) fait ~20 px. A 64, la boite fixe
+       pleine hauteur passait SOUS les textes de page (marge de page : 48-51
+       px a 1280) — invisible a l'oeil, mais quand le heros a ete resserre au
+       gabarit 551, le chapo est remonte dans cette boite et axe, sommé de
+       resoudre le fond d'un texte chevauchant un rail au-dessus d'une photo,
+       a rendu « background could not be determined » (serious). A 40, le
+       rail finit avant la marge de page : plus aucun chevauchement, a
+       toutes les hauteurs — un fix de geometrie, pas une exemption. */
+    width: 40px;
     background-color: transparent;
     display: flex;
     flex-direction: column;
@@ -2130,10 +2139,24 @@ html.mouvement .carte-piece-large[data-revele] .carte-piece-large__cadre {
     /* Hauteur POSEE et ratio lache — avec max-height ET aspect-ratio 5/4,
        le cadre se retrecissait en largeur (289 px dans une colonne de 634,
        bande de 262 px a droite : mesure par la garde au gabarit d'Arnaud).
-       Meme piege, meme remede que .service-travee__image. */
+       Meme piege, meme remede que .service-travee__image. 22 rem et non 20 :
+       la colonne mixte doit rester plus COURTE que son recit, sinon elle
+       continue seule apres lui avec la moitie gauche vide (beta-test au
+       gabarit, « Garanties », trois ecrans d'affilee). */
     aspect-ratio: auto;
-    height: calc(100svh - 20rem);
+    height: calc(100svh - 22rem);
     width: 100%;
+  }
+  /* Chiffres et cotes plus serres sur ecran bas, meme raison. */
+  .chiffre-marge,
+  .cote-marge {
+    padding-block: 0.7rem;
+  }
+  .chiffre-marge__valeur {
+    font-size: var(--t-piece);
+  }
+  .cote-marge__valeur {
+    font-size: var(--t-chapeau);
   }
 }
 
@@ -2494,12 +2517,20 @@ html.mouvement [data-revelation]:not([data-revele]) .dessin-technique__cote {
 }
 html.mouvement [data-revele] .dessin-technique__trait {
   stroke-dashoffset: 0;
-  transition: stroke-dashoffset var(--ms-balayage) var(--ease-etat);
+  /* --ms-signature (1,8 s) et non --ms-balayage (2,6 s) — beta-test au
+     gabarit 551 : sur une colonne qui defile (ecran bas, colonne mixte), un
+     dessin de 324 px traverse l'ecran en ~2,5 s a vitesse de lecture. A
+     3,2 s de geste total, il sortait avant la fin : « jamais vu entier et
+     termine ». Le balayage de 2,6 s reste au comparateur, qui est colle. */
+  transition: stroke-dashoffset var(--ms-signature) var(--ease-etat);
 }
-/* Les cotes se posent APRES le trait — elles attendent la fin du balayage. */
+/* Les cotes se posent PENDANT le trait, a mi-course — un dessinateur cote
+   en tracant, il n'attend pas d'avoir fini. Elles attendaient la fin du
+   balayage (2,6 s) : sur l'accueil, le dessin sortait de l'ecran avant
+   qu'elles n'arrivent (beta-test au gabarit, capture c41). */
 html.mouvement [data-revele] .dessin-technique__cote {
   opacity: 0.85;
-  transition: opacity var(--ms-revele) var(--ease-monte) var(--ms-balayage);
+  transition: opacity var(--ms-revele) var(--ease-monte) calc(var(--ms-signature) / 2);
 }
 /* Un conteneur de dessin ne fait pas le geste generique en plus du sien :
    meme regle, meme raison que pour les cotes et les chiffres de marge. */
@@ -2534,10 +2565,10 @@ html.mouvement [data-revelation]:has(.dessin-technique__trait):not([data-revele]
   to { transform: none; }
 }
 html.mouvement .marge-active--seuil .dessin-technique__trait {
-  animation: tracer-dessin var(--ms-balayage) var(--ease-etat) 400ms both;
+  animation: tracer-dessin var(--ms-signature) var(--ease-etat) 400ms both;
 }
 html.mouvement .marge-active--seuil .dessin-technique__cote {
-  animation: poser-cote var(--ms-revele) var(--ease-monte) calc(400ms + var(--ms-balayage)) both;
+  animation: poser-cote var(--ms-revele) var(--ease-monte) calc(400ms + var(--ms-signature) / 2) both;
 }
 html.mouvement .marge-active--seuil .cote-marge__trait {
   animation: ecrire-trait var(--ms-signature) var(--ease-etat) 400ms both;

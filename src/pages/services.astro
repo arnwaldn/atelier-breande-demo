@@ -230,13 +230,20 @@ const nomParPiece = new Map(
     </div>
   </Bandeau>
 
-  {/* DÉLAIS ET TARIFS — en liste, jamais un tableau de cotation. */}
+  {/* DÉLAIS ET TARIFS — en liste, jamais un tableau de cotation.
+      CHAQUE LIGNE SE REVELE POUR ELLE-MEME (23/08, beta-test au gabarit
+      551) : la liste entiere portait un seul data-revelation, et ses onze
+      lignes — 800 px — attendaient que le HAUT du bloc atteigne 62 % de
+      l'ecran pour apparaitre toutes d'un coup. A vitesse de lecture, il y
+      avait toujours un ecran entier ou le titre etait seul dans le noir
+      (1,1 % d'encre). Un grand bloc ne se revele jamais d'un coup : ligne
+      par ligne, chacune quand elle entre. */}
   <Bandeau jour={4} ariaLabelledby="titre-tarifs">
     <TitreSection texte="Délais et tarifs" id="titre-tarifs" filet />
-    <ul class="liste-tarifs mt-8" data-revelation>
+    <ul class="liste-tarifs mt-8">
       {
         tarifs.map((ligne) => (
-          <li class="liste-tarifs__ligne">
+          <li class="liste-tarifs__ligne" data-revelation>
             <span class="liste-tarifs__prestation">{ligne.prestation}</span>
             <span class="liste-tarifs__fourchette">{ligne.fourchette}</span>
             <span class="liste-tarifs__delai">{ligne.delai}</span>
@@ -263,12 +270,15 @@ const nomParPiece = new Map(
         legende="Dix ans de verres, douilles et câbles, pour chaque modèle."
       />
       <div class="mt-8" data-revelation>
+        {/* Trois cotes, pas quatre (23/08, gabarit 551) : la colonne
+            depassait son recit et la quatrieme trainait seule dans un ecran
+            vide. La marge REPREND, elle n'est pas exhaustive — le passage de
+            reglage est dans le texte a gauche. */}
         <CoteMarge
           cotes={[
             { valeur: '2 ans', legende: 'toute la partie électrique' },
             { valeur: '5 ans', legende: 'structure et finitions' },
             { valeur: '10 ans', legende: 'verres, douilles, câbles gardés' },
-            { valeur: '3 mois', legende: 'passage de réglage après la pose' },
           ]}
         />
       </div>
