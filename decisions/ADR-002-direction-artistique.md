@@ -223,3 +223,29 @@ dessin ou un chiffre à côté du titre n'est pas le LCP.
 de l'accueil — les mêmes fichiers étaient importés des deux côtés. L'accroche
 et le détail ne montrent pas le même geste.
 
+
+## Amendement du 23/08/2026, second — le fleuve : la navigation rejoint le défilement
+
+**Renversement assumé, sur demande explicite du client** (23/08 au soir,
+après son test Samsung) : le site devient un parcours continu. De l'accueil
+à `/contact`, chaque page s'achève sur un bandeau de suite qui annonce la
+page suivante et y navigue automatiquement quand le visiteur arrive au fond
+— là où cet ADR tenait jusqu'ici que la navigation ne se déclenche jamais
+d'elle-même au défilement. La transition entre pages est le « store » du
+tutoriel Codrops signalé par le client (`Hiro-kiii/Scroll-Transition`,
+MIT) : masque en bandes horizontales sur les View Transitions natives,
+CSS pur (`@property --stores-part`), aucun routeur SPA — l'architecture
+« chaque navigation est un document neuf » (ADR-001) tient.
+
+Ce qui ne s'est PAS renversé : les stores découvrent sur place, rien ne
+glisse (le diaporama reste refusé) ; sans JavaScript et en mouvement
+réduit, aucune navigation automatique — le bandeau est un vrai lien, qui
+EST la navigation ; le bouton retour reste fiable (le défilement se prouve
+en delta de position, pas en événement scroll : la restauration du retour
+arrière émet un scroll sans geste de l'usager) ; la mention de fiction
+reste dans un `<footer>` sur chaque page, garde inchangée. `/contact`,
+les fiches de pièce et les mentions légales gardent le pied complet.
+
+Dans le même lot, le ruban des gestes scrubbe à toutes les largeurs
+(seconde demande du client) : le mobile rejoint le régime desktop, la
+bande au doigt ne subsiste que sans script ou en mouvement réduit.
