@@ -127,6 +127,12 @@
   --ms-etat: 200ms;
   --ms-survol: 240ms;
   --ms-revele: 620ms;
+  /* La choregraphie des stores entre pages (lot 6, re-reglee le 23/08 au
+     soir — retour du client : « trop brutale, trop rapide ») : fermeture,
+     battement sombre, decouverte. Trois temps, ~1,1 s au total. */
+  --ms-stores-fermer: 520ms;
+  --ms-stores-attente: 400ms; /* < fermer : tuilage de 120 ms, pas de trou */
+  --ms-stores-ouvrir: 700ms;
   --ms-signature: 1800ms;
   /* Le balayage de la coupe de matiere a SA duree : il partageait
      --ms-signature, que sept autres gestes utilisent, et le ralentir aurait
@@ -3639,8 +3645,22 @@ html.lenis {
   from { --stores-part: 0%; }
   to { --stores-part: 16.67%; }
 }
+/* TROIS TEMPS, PAS UN (retour du client, 23/08 au soir : la version
+   simultanee en 620 ms etait « trop brutale, trop rapide ») :
+   1. l'ancienne page se FERME en 520 ms — courbe ease-in : le rideau part
+      lentement puis tombe, au lieu de l'expo-out de --ease-etat qui jouait
+      tout dans les 200 premieres millisecondes ;
+   2. un BATTEMENT sur la nuit profonde — la couleur du bandeau de suite
+      qu'on vient de quitter (fond pose sur ::view-transition ci-dessous),
+      entame 120 ms avant la fin de la fermeture pour ne pas creuser de trou ;
+   3. la nouvelle page se DECOUVRE en 700 ms — courbe ease-out, le rideau
+      se leve vite puis se pose. ~1,1 s au total : le rythme du tutoriel
+      Codrops de reference. */
+::view-transition {
+  background-color: var(--color-breande-nuit-profonde);
+}
 ::view-transition-group(root) {
-  animation-duration: var(--ms-revele);
+  animation-duration: calc(var(--ms-stores-attente) + var(--ms-stores-ouvrir));
 }
 ::view-transition-old(root) {
   mask-image: repeating-linear-gradient(
@@ -3648,7 +3668,7 @@ html.lenis {
     black 0 var(--stores-part),
     transparent var(--stores-part) 16.67%
   );
-  animation: stores-fermer var(--ms-revele) var(--ease-etat) both;
+  animation: stores-fermer var(--ms-stores-fermer) cubic-bezier(0.55, 0.06, 0.68, 0.19) both;
 }
 ::view-transition-new(root) {
   mask-image: repeating-linear-gradient(
@@ -3656,7 +3676,7 @@ html.lenis {
     black 0 var(--stores-part),
     transparent var(--stores-part) 16.67%
   );
-  animation: stores-ouvrir var(--ms-revele) var(--ease-etat) both;
+  animation: stores-ouvrir var(--ms-stores-ouvrir) cubic-bezier(0.25, 0.46, 0.45, 0.94) var(--ms-stores-attente) both;
 }
 
 /* LE SEUL MORPHING DU SITE — la photo d'une carte de collection vers
