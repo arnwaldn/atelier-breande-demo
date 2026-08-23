@@ -3,6 +3,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import Bandeau from '../components/Bandeau.astro';
 import MargeActive from '../components/MargeActive.astro';
 import dessinEtabli from '../assets/dessins-techniques/etabli.svg?raw';
+import VignetteMarge from '../components/VignetteMarge.astro';
+import imageCopeaux from '../assets/marges/copeaux.jpg';
 import TitreSection from '../components/TitreSection.astro';
 import ChiffreCle from '../components/ChiffreCle.astro';
 import CartePiece from '../components/CartePiece.astro';
@@ -200,7 +202,14 @@ const piecesVedettes = await Promise.all(
         <p class="text-breande-muted">{ouEtRythme.texte}</p>
       </div>
     </Bandeau>
-    <div slot="marge" data-dessin-technique set:html={dessinEtabli} />
+    <div slot="marge">
+      <VignetteMarge
+        src={imageCopeaux}
+        alt="Le plancher de l’atelier couvert de copeaux de laiton qui accrochent la lumière"
+        legende="Les copeaux, qu’on balaie le vendredi."
+      />
+      <div class="mt-8" data-dessin-technique set:html={dessinEtabli} />
+    </div>
   </MargeActive>
 
   <Bandeau jour={5} air="serie">

@@ -14,6 +14,10 @@ import { collectionsEnTete, typologies, relance, passerelleServices } from '../.
 const toutesLesPieces = await getCollection('pieces');
 const pieces = toutesLesPieces.sort((a, b) => a.data.ordre - b.data.ordre);
 const parSlug = Object.fromEntries(pieces.map((p) => [p.id, p]));
+const nombreParTypologie = new Map<string, number>();
+for (const p of pieces) {
+  nombreParTypologie.set(p.data.typologie, (nombreParTypologie.get(p.data.typologie) ?? 0) + 1);
+}
 
 // Composition manuelle : deux rangées contenues, deux rangées plein-bord en
 // alternant le côté (jamais les deux à la fois — ADR direction artistique).
@@ -36,15 +40,24 @@ const grandeDroite = parSlug['suspension-1930'];
         {collectionsEnTete.titre}
       </h1>
       <p class="mesure-large mt-4 text-breande-muted">{collectionsEnTete.chapo}</p>
-      <ul class="mt-6 flex flex-wrap gap-x-6 gap-y-2" aria-label="Typologies">
+      {/* UN SOMMAIRE, PAS UN FILTRE — et il ne doit plus ressembler a un lien.
+          Beta-test du 23/08 : ces cinq mots portaient .etiquette, c'est-a-dire
+          la couleur cuivre et le tiret des vrais liens du site (« — Voir
+          l'atelier »), et ne faisaient rien au clic. « Le seul endroit ou j'ai
+          eu la sensation que le site etait casse. » Un filtre serait un faux
+          outil : sept pieces, cinq typologies, trois n'ont qu'une piece. On
+          dit donc ce que c'est — combien de pieces par famille — en texte
+          secondaire, sans tiret, sans cuivre. */}
+      <p class="mt-6 text-breande-muted text-[length:var(--t-etiquette)]" aria-label="Répartition des pièces">
         {
-          typologies.map((t) => (
-            <li>
-              <span class="etiquette">{t.libelle}</span>
-            </li>
+          typologies.map((t, i) => (
+            <>
+              {i > 0 && <span aria-hidden="true"> · </span>}
+              <span>{t.libelle} ({nombreParTypologie.get(t.cle) ?? 0})</span>
+            </>
           ))
         }
-      </ul>
+      </p>
     </Bandeau>
     <div slot="marge" class="dessin-pose" set:html={dessinSuspension} />
   </MargeActive>

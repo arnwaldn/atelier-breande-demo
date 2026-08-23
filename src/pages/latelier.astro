@@ -4,10 +4,13 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import Bandeau from '../components/Bandeau.astro';
 import dessinProcedes from '../assets/dessins-techniques/suspension.svg?raw';
 import dessinVerriere from '../assets/dessins-techniques/verriere.svg?raw';
-import dessinRestauration from '../assets/dessins-techniques/restauration.svg?raw';
 import MargeActive from '../components/MargeActive.astro';
 import ChiffreMarge from '../components/ChiffreMarge.astro';
 import CoteMarge from '../components/CoteMarge.astro';
+import VignetteMarge from '../components/VignetteMarge.astro';
+import imageTour from '../assets/marges/tour-a-repousser.jpg';
+import imageVerre from '../assets/marges/verre-souffle.jpg';
+import imagePorte from '../assets/marges/porte-atelier.jpg';
 import TitreSection from '../components/TitreSection.astro';
 import AppelAction from '../components/AppelAction.astro';
 import Visuel from '../components/Visuel.astro';
@@ -80,14 +83,21 @@ const imagesFamilles: Record<string, { image: ImageMetadata; alt: string }> = {
         {leLieu.map((p) => <p class="mt-4 first:mt-0">{p}</p>)}
       </div>
     </Bandeau>
-    <div slot="marge" data-revelation>
-      <ChiffreMarge
-        chiffres={[
-          { valeur: '2011', legende: 'installés dans l’ancienne imprimerie' },
-          { valeur: '2016', legende: 'le tour à repousser, acheté d’occasion' },
-          { valeur: 'trois', legende: 'personnes à l’atelier' },
-        ]}
+    <div slot="marge">
+      <VignetteMarge
+        src={imageTour}
+        alt="Le tour à repousser, un réflecteur de laiton sur le mandrin, copeaux sur le banc"
+        legende="Le tour à repousser — tous les réflecteurs sortent de là."
       />
+      <div class="mt-8" data-revelation>
+        <ChiffreMarge
+          chiffres={[
+            { valeur: '2011', legende: 'installés dans l’ancienne imprimerie' },
+            { valeur: '2016', legende: 'le tour, acheté d’occasion' },
+            { valeur: 'trois', legende: 'personnes à l’atelier' },
+          ]}
+        />
+      </div>
     </div>
   </MargeActive>
 
@@ -239,7 +249,13 @@ const imagesFamilles: Record<string, { image: ImageMetadata; alt: string }> = {
         {ceQuOnNeFaitPas.map((p) => <p class="mt-3 first:mt-0">{p}</p>)}
       </div>
     </Bandeau>
-    <div slot="marge" data-dessin-technique set:html={dessinRestauration} />
+    <div slot="marge">
+      <VignetteMarge
+        src={imageVerre}
+        alt="Un globe de verre soufflé ambré, encore chaud, posé près de la canne"
+        legende="Le verre soufflé vient d’un verrier de la vallée du Rhône."
+      />
+    </div>
   </MargeActive>
 
   {/* B7 — OÙ, ET QUAND. La marge recoit LA COTE QUI S'ECRIT : trois reperes
@@ -249,14 +265,21 @@ const imagesFamilles: Record<string, { image: ImageMetadata; alt: string }> = {
       <TitreSection texte={ouEtQuand.titre} id="titre-ou-quand" filet />
       <p class="mesure mt-4 text-breande-muted" data-revelation>{ouEtQuand.texte}</p>
     </Bandeau>
-    <div slot="marge" data-revelation>
-      <CoteMarge
-        cotes={[
-          { valeur: 'mardi — vendredi', legende: 'sur rendez-vous' },
-          { valeur: 'samedi matin', legende: 'quand c’est le seul créneau' },
-          { valeur: 'trois semaines', legende: 'fermeture d’août' },
-        ]}
+    <div slot="marge">
+      <VignetteMarge
+        src={imagePorte}
+        alt="L’atelier vu depuis sa porte : une suspension en cours de montage, l’établi, la poussière de ponçage"
+        legende="Ce que vous verrez en poussant la porte."
       />
+      <div class="mt-8" data-revelation>
+        <CoteMarge
+          cotes={[
+            { valeur: 'mardi — vendredi', legende: 'sur rendez-vous' },
+            { valeur: 'samedi matin', legende: 'quand c’est le seul créneau' },
+            { valeur: 'trois semaines', legende: 'fermeture d’août' },
+          ]}
+        />
+      </div>
     </div>
   </MargeActive>
 

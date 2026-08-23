@@ -2035,10 +2035,24 @@ html.mouvement .carte-piece-large[data-revele] .carte-piece-large__cadre {
   display: none;
 }
 @media (min-width: 64rem) {
+  /* LA GOUTTIERE, corrigee le 23/08/2026 sur beta-test. `1fr 18rem` laissait
+     le texte (544 px, sa mesure de lecture) au bord gauche d'une colonne de
+     1 000 px, et collait un dessin de 288 px au bord droit : 425 a 680 px de
+     noir entre les deux, sur TRENTE sections. « Une colonne etroite avec un
+     demi-ecran de noir a cote » — le reproche exact du client, reconduit.
+     La colonne du recit est desormais bornee a ce que le texte occupe
+     vraiment (--mesure-large, 704 px, la plus large des deux mesures pour
+     laisser le .mesure-large des chapos passer) ; la marge prend TOUT le
+     reste, et ce qu'elle contient s'etire dedans. Le dessin cesse d'etre un
+     timbre dans un coin : il devient la seconde moitie de l'ecran. */
   .marge-active {
     display: grid;
-    grid-template-columns: 1fr 18rem;
-    column-gap: 3rem;
+    /* fit-content et non minmax : la colonne du recit fait la largeur de
+       SON texte (544 px pour un .mesure, 704 pour un chapo), jamais plus.
+       Avec minmax(0, 704), un .mesure laissait 160 px de vide dans sa
+       propre colonne AVANT la gouttiere — mesure a la garde le 23/08. */
+    grid-template-columns: fit-content(var(--mesure-large)) minmax(18rem, 1fr);
+    column-gap: clamp(3rem, 4vw, 4.5rem);
     align-items: start;
   }
   /* Tout ce qui n'est pas la colonne de marge occupe la colonne du recit,
@@ -2055,6 +2069,15 @@ html.mouvement .carte-piece-large[data-revele] .carte-piece-large__cadre {
   .marge-active__colonne {
     display: block;
     grid-column: 2;
+    /* La colonne prend TOUTE sa cellule : l'intitule, les cotes, les
+       chiffres et les listes vont de la gouttiere au bord. Seul le dessin
+       est plafonne (regle svg ci-dessous) et il s'aligne A GAUCHE, contre le
+       texte — une illustration editoriale se pose a cote de ce qu'elle
+       illustre, pas au bord de la page. Le vide residuel, s'il y en a, tombe
+       a droite du dessin, sous la marge de page : c'est la que la garde
+       mesure une bande laterale, et a 1440 elle reste sous le seuil. */
+    width: 100%;
+    justify-self: stretch;
     /* La marge de page, que le <Bandeau> a perdue en passant a
        padding-inline-end: 0. Sans elle, les traits de cote et les dessins
        vont mourir sur le bord exact de la fenetre — vu en capture le
@@ -2065,6 +2088,10 @@ html.mouvement .carte-piece-large[data-revele] .carte-piece-large__cadre {
     grid-row: 1 / -1;
     position: sticky;
     top: 8rem;
+    /* La colonne partage l'air vertical du bandeau qu'elle accompagne : sans
+       ce padding, une vignette de marge touchait l'intitule de la section
+       suivante — vu en capture sur /latelier le 23/08. */
+    padding-block: var(--air-courant);
   }
 }
 
@@ -2091,8 +2118,16 @@ html.mouvement .carte-piece-large[data-revele] .carte-piece-large__cadre {
   height: 1px;
   background: var(--color-breande-laiton-clair);
   opacity: 0.55;
-  transform: scaleX(0);
   transform-origin: left center;
+}
+/* L'etat de depart (trait replie) n'existe QUE sous html.mouvement — regle de
+   fer n.1 du projet, « rien n'est cache sans ce script ». Le 20/08, le
+   scaleX(0) etait pose sur la regle de base : en mouvement reduit et sans
+   JavaScript, les traits de cote n'existaient pas. La garde de composition,
+   qui mesure sous mouvement reduit, ne les voyait donc jamais — et c'est
+   elle qui a revele le defaut, le 23/08. */
+html.mouvement [data-revelation]:not([data-revele]) .cote-marge__trait {
+  transform: scaleX(0);
 }
 html.mouvement [data-revele] .cote-marge__trait {
   transform: scaleX(1);
@@ -2100,7 +2135,9 @@ html.mouvement [data-revele] .cote-marge__trait {
 }
 .cote-marge__valeur {
   color: var(--color-breande-paper);
-  font-size: var(--t-corps);
+  font-family: var(--font-display);
+  font-size: var(--t-piece);
+  line-height: 1.15;
   font-variant-numeric: tabular-nums lining-nums;
 }
 .cote-marge__legende {
@@ -2114,21 +2151,25 @@ html.mouvement [data-revele] .cote-marge__trait {
       depart, seule sa surface peinte change. */
 .chiffre-marge {
   display: grid;
-  gap: 0.2rem;
-  padding-block: 1rem;
-}
-.chiffre-marge + .chiffre-marge {
-  border-top: 1px solid rgb(138 107 74 / 0.25);
+  gap: 0.35rem;
+  padding-block: 1.25rem;
+  /* Un filet AU-DESSUS de chaque chiffre, de la gouttiere au bord : c'est lui
+     qui tient la composition quand le chiffre est court (« 2011 » fait 80 px
+     dans une colonne de 600). Beta-test du 23/08 : sans lui, « trois
+     semaines — fermeture d'aout » flottait « orphelin en haut a droite ». */
+  border-top: 1px solid rgb(138 107 74 / 0.35);
 }
 .chiffre-marge__valeur {
   display: block;
   overflow: hidden;
   color: var(--color-breande-paper);
   font-family: var(--font-display);
-  /* --t-piece : le role d'echelle deja prevu pour un nom de piece. Huit
-     roles, pas un de plus (regle de l'echelle typographique). */
-  font-size: var(--t-piece);
-  line-height: 1.1;
+  /* --t-section, pas --t-piece : un chiffre d'atelier seul dans une demi-
+     page a la taille d'un titre de section, pas d'un nom de piece. Le role
+     existe dans l'echelle (huit roles, pas un de plus) — il est simplement
+     employe ici pour ce qu'il est. */
+  font-size: var(--t-section);
+  line-height: 1.05;
   font-variant-numeric: tabular-nums lining-nums;
 }
 html.mouvement [data-revelation]:not([data-revele]) .chiffre-marge__valeur > span {
@@ -2198,10 +2239,15 @@ html.mouvement [data-revele] .liste-marge > li:nth-child(4) {
       regle d'animation ici : .volet-image porte deja le geste. */
 .vignette-marge {
   display: grid;
-  gap: 0.5rem;
+  gap: 0.65rem;
+  margin: 0;
 }
 .vignette-marge__cadre {
-  aspect-ratio: 4 / 5;
+  /* 5:4 et non 4:5 : dans une colonne de 600 a 780 px, un portrait ferait
+     750 a 975 px de haut — plus que l'ecran. Le paysage tient, et laisse la
+     place aux cotes ou aux chiffres en dessous. Les photos sont generees en
+     4:5 et recadrees par object-fit : leur sujet est au centre. */
+  aspect-ratio: 5 / 4;
   overflow: hidden;
   border-radius: 2px;
   box-shadow: var(--recoit-lumiere);
@@ -2277,6 +2323,91 @@ html.mouvement
   text-transform: uppercase;
   margin-bottom: 0.9rem;
 }
+/* Le dessin remplit sa colonne (23/08) : sans cette regle, un <svg> inline
+   se rend a la largeur de son viewBox, soit 170 px — un timbre. */
+.marge-active__colonne svg {
+  display: block;
+  /* 34 rem de plafond : au ratio 170:240 des elevations, c'est 768 px de
+     haut — ce qui tient sous l'en-tete dans un ecran de 900. Plus grand, le
+     dessin ne serait jamais vu en entier. */
+  width: min(100%, 34rem);
+  height: auto;
+}
+/* OU VA LE VIDE — decision du 23/08/2026, sur mesure. A 1440, la page est
+   pleine largeur (--page-max vaut 1728) : apres un recit de 600 px, la
+   colonne de marge recoit 782 px, et un dessin plafonne a 544 (sa hauteur ne
+   tient pas a l'ecran au-dela) en laisse 180 a 240 vides. Ce vide existe ; la
+   question est seulement de quel cote il tombe.
+     - a DROITE du dessin, sous la marge de page, il se lit comme un oubli
+       (la garde le mesure en bande laterale, et le testeur l'a vu ainsi) ;
+     - ENTRE le texte et le dessin, il se lit comme la gouttiere d'une mise
+       en page a deux colonnes — une respiration, pas un trou.
+   Une colonne qui ne contient qu'un dessin se cale donc a DROITE de sa
+   cellule, a la largeur du dessin. Les colonnes de cotes, de chiffres et de
+   listes, elles, s'etirent bord a bord : leurs filets les remplissent. */
+@media (min-width: 64rem) {
+  /* LA PLANCHE. Un dessin etroit (lampadaire : 0,55 de large pour 1 de
+     haut) ne remplira jamais une colonne presque carree, et l'agrandir
+     davantage le rend absurde (vu sur l'applique le 23/08). Un dessin
+     technique regle cela depuis toujours : la planche a un CADRE. Deux
+     filets de laiton, haut et bas, de la gouttiere au bord — le dessin se
+     centre entre eux. C'est le cartouche d'une planche d'architecte, pas un
+     artifice pour une garde : il tient la colonne quelle que soit la
+     largeur du trait qu'elle porte. */
+  .marge-active__colonne:has(> [data-dessin-technique]:only-child),
+  .marge-active__colonne:has(> .dessin-pose:only-child) {
+    width: 100%;
+    justify-self: stretch;
+    display: grid;
+    justify-items: center;
+    padding-block: 1.5rem;
+    border-top: 1px solid rgb(138 107 74 / 0.35);
+    border-bottom: 1px solid rgb(138 107 74 / 0.35);
+  }
+  .marge-active__colonne:has(> [data-dessin-technique]:only-child) svg,
+  .marge-active__colonne:has(> .dessin-pose:only-child) svg {
+    /* BORNE PAR LA HAUTEUR, PAS PAR UNE LARGEUR — 23/08/2026. Le plafond
+       de 34 rem etait une largeur arbitraire choisie pour que le dessin le
+       plus haut tienne a l'ecran ; il bridait les dessins LARGES (la
+       verriere, l'etabli) a la meme taille que les etroits. Chaque viewBox
+       est desormais recadre a son trait (travaux-images/recadrer-viewbox),
+       et c'est la hauteur visible — la fenetre moins l'en-tete et une
+       respiration — qui borne. Le navigateur deduit la largeur du ratio :
+       un lampadaire (0,55) reste fin, une verriere (1,0) s'elargit. */
+    /* La HAUTEUR est posee, la largeur en decoule par le ratio du viewBox.
+       Un svg inline sans width ni height intrinseques, dans une colonne
+       fit-content, se rend a 0 x 0 si on ne lui donne qu'un max-height : la
+       contrainte n'a rien sur quoi mordre — mesure le 23/08, la garde de
+       composition annoncait 680 px de vide la ou il n'y avait plus de
+       dessin. Une dimension doit etre POSEE, pas seulement bornee. */
+    height: calc(100svh - var(--hauteur-entete) - 9rem);
+    width: auto;
+    /* Jamais plus large que la planche : la colonne s'etire (stretch), le
+       dessin y est centre, 100 % est donc la largeur reellement disponible. */
+    max-width: 100%;
+  }
+}
+/* Le trait ne grossit pas avec le dessin. Rendu a 400-730 px, un viewBox de
+   120-170 unites est agrandi de x3 a x4,5 : un stroke-width de 1,5 ferait
+   4,5 a 7 px — une poutre, plus une elevation. On reduit donc l'epaisseur
+   DANS LES UNITES DU VIEWBOX : 0,4 x 3,4 a 4,5 = 1,4 a 1,8 px a l'ecran.
+   PAS vector-effect: non-scaling-stroke — essaye le 23/08 et retire le jour
+   meme : avec lui, stroke-dasharray passe en unites d'ECRAN et casse la
+   normalisation pathLength="1" dont depend le trait qui se trace. Vu en
+   capture : des segments manquants sur chaque dessin. */
+.marge-active__colonne svg .dessin-technique__trait,
+.procedes-dessin svg .dessin-technique__trait {
+  stroke-width: 0.4;
+}
+.marge-active__colonne svg .dessin-technique__cote,
+.procedes-dessin svg .dessin-technique__cote {
+  stroke-width: 0.3;
+}
+/* Sous une vignette, le dessin est un complement, pas le sujet : 20 rem. */
+.marge-active__colonne .vignette-marge ~ [data-dessin-technique] svg {
+  width: min(100%, 20rem);
+}
+
 /* Les <path> portent pathLength="1" (voir src/assets/dessins-techniques/) :
    la normalisation dispense de calculer la longueur réelle de chaque
    tracé, propre à chaque famille. */
@@ -3259,8 +3390,15 @@ html.lenis {
   gap: 3rem;
 }
 @media (min-width: 64rem) {
+  /* RALLIE AU PATRON .marge-active le 23/08/2026 — c'etait sa troisieme
+     copie (fiche de piece, procedes, puis le composant), ecrite la veille de
+     la generalisation. `1fr 22rem` laissait 355 px de gouttiere entre la
+     frise et le dessin (garde de composition). Meme grille que le composant,
+     meme raison : la colonne du recit fait la largeur de son texte, le dessin
+     prend le reste et se pose contre le texte. */
   .procedes-avec-dessin {
-    grid-template-columns: minmax(0, 1fr) 22rem;
+    grid-template-columns: fit-content(var(--mesure-large)) minmax(18rem, 1fr);
+    column-gap: clamp(3rem, 4vw, 4.5rem);
     align-items: start;
   }
   .procedes-dessin {
@@ -3277,10 +3415,12 @@ html.lenis {
   }
 }
 .procedes-dessin svg {
-  width: 100%;
+  display: block;
+  width: min(100%, 34rem);
   height: auto;
   opacity: 0.72;
 }
+
 
 /* /services — la travee du bloc « Comment ca se passe », meme motif que les
    trois services plus haut (service-travee) : image debordante d'un cote,

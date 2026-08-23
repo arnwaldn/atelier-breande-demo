@@ -39,7 +39,18 @@ const MARQUE = 'data-revele';
 // Un seuil de 0,25 sur un grand bloc exige qu'un quart de sa hauteur depasse la
 // ligne de declenchement, elle-meme remontee de 12 % : sur un bloc plus haut que
 // l'ecran, cela n'arrive jamais avant qu'il l'ait largement traverse.
-const MARGE = '0px 0px -18% 0px';
+// Remontee a -38 % le 23/08/2026, sur MESURE au protocole du lecteur
+// (scripts/mesurer-lecture.mjs : crans de 150 px, pause de 750 ms — le geste
+// de quelqu'un qui LIT). A -18 %, 23 blocs sur 26 de /latelier entraient dans
+// la zone de lecture (tiers median de l'ecran) DEJA FINIS : le geste se jouait
+// en bas de l'ecran pendant la pause, la ou personne ne regarde. Le
+// chronometre de la veille disait 883-914 ms percus et avait raison — sur un
+// defilement continu, que personne ne fait pour lire. Deux outils, deux
+// gestes, deux verites : c'est celle du lecteur qui compte.
+// Le bloc part donc quand son haut franchit 62 % de la hauteur d'ecran — dans
+// le champ du regard, pas sous lui. Le risque inverse (arriver sur un bloc
+// encore invisible) est garde par le seuil a 0,01 et par le meme protocole.
+const MARGE = '0px 0px -38% 0px';
 
 let observateur: IntersectionObserver | null = null;
 

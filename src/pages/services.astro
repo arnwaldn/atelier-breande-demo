@@ -3,7 +3,9 @@ import type { ImageMetadata } from 'astro';
 import { getCollection } from 'astro:content';
 import MargeActive from '../components/MargeActive.astro';
 import CoteMarge from '../components/CoteMarge.astro';
-import dessinApplique from '../assets/dessins-techniques/applique.svg?raw';
+import VignetteMarge from '../components/VignetteMarge.astro';
+import imageTiroir from '../assets/marges/tiroir-pieces.jpg';
+import imagePlan from '../assets/marges/plan-agence.jpg';
 import dessinLampadaire from '../assets/dessins-techniques/lampadaire.svg?raw';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Bandeau from '../components/Bandeau.astro';
@@ -242,15 +244,22 @@ const nomParPiece = new Map(
         {garanties.map((g) => <p class="mt-3 first:mt-0">{g}</p>)}
       </div>
     </Bandeau>
-    <div slot="marge" data-revelation>
-      <CoteMarge
-        cotes={[
-          { valeur: '2 ans', legende: 'toute la partie électrique' },
-          { valeur: '5 ans', legende: 'structure et finitions' },
-          { valeur: '10 ans', legende: 'verres, douilles, câbles gardés' },
-          { valeur: '3 mois', legende: 'passage de réglage après la pose' },
-        ]}
+    <div slot="marge">
+      <VignetteMarge
+        src={imageTiroir}
+        alt="Un tiroir d’établi : douilles de laiton, verres, câbles textiles, rangés par compartiment"
+        legende="Dix ans de verres, douilles et câbles, pour chaque modèle."
       />
+      <div class="mt-8" data-revelation>
+        <CoteMarge
+          cotes={[
+            { valeur: '2 ans', legende: 'toute la partie électrique' },
+            { valeur: '5 ans', legende: 'structure et finitions' },
+            { valeur: '10 ans', legende: 'verres, douilles, câbles gardés' },
+            { valeur: '3 mois', legende: 'passage de réglage après la pose' },
+          ]}
+        />
+      </div>
     </div>
   </MargeActive>
 
@@ -263,7 +272,13 @@ const nomParPiece = new Map(
         {avecUnArchitecte.texte.map((p) => <p class="mt-3 first:mt-0">{p}</p>)}
       </div>
     </Bandeau>
-    <div slot="marge" data-dessin-technique set:html={dessinApplique} />
+    <div slot="marge">
+      <VignetteMarge
+        src={imagePlan}
+        alt="Un plan d’intérieur sur l’établi, un échantillon de laiton brossé et un patiné posés dessus"
+        legende="On travaille sur plan, avec les échantillons de finition."
+      />
+    </div>
   </MargeActive>
 
   {/* FAQ */}

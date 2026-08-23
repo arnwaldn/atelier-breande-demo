@@ -85,6 +85,26 @@ const HAUTEUR_VIEWPORT = 900;
 const BANDE_VIDE_MAX_PX = 120; // ADR-002 § Recette, point 2 — appliqué à la lettre.
 
 /*
+ * LA GOUTTIÈRE A SON PROPRE SEUIL — décision du 23/08/2026, écrite dans
+ * l'amendement de l'ADR-002 du même jour.
+ *
+ * Le seuil de 120 px de l'ADR a été écrit le 19/08 pour une BANDE LATÉRALE :
+ * du vide entre le contenu et le bord de la page, qui se lit comme un oubli.
+ * Une gouttière est autre chose : du vide ENTRE deux contenus qui se font
+ * face, borné des deux côtés. L'œil la lit comme l'espace d'une mise en page
+ * à deux colonnes tant qu'elle reste proportionnée, et comme un trou au-delà.
+ * Le bêta-testeur a jugé « gênant » des gouttières de 500 à 600 px (37 à
+ * 45 % de la zone utile) ; les fiches de pièce, à 136 px (10 %), ne
+ * figuraient pas dans sa liste.
+ *
+ * 15 % de la zone utile, soit ~200 px à 1440 : la largeur d'une gouttière
+ * généreuse en composition éditoriale, et moins de la moitié de ce qui a
+ * été jugé gênant. C'est conservateur à dessein — un seuil se durcit sur
+ * retour humain, il ne s'assouplit pas pour faire passer un correctif.
+ */
+const GOUTTIERE_MAX_PART = 0.15;
+
+/*
  * EXCEPTIONS — sections volontairement centrées et étroites (un appel à
  * l'action, une phrase seule), où une bande vide symétrique EST le parti
  * pris, pas un oubli. Chaque entrée DOIT porter sa raison : une exception
@@ -122,6 +142,23 @@ const EXCEPTIONS = [
       'ATTENTION : cette exception vaut pour un dépassement de 14 px sur un seuil de 120. ' +
       'Si le chiffre s\'éloigne, ce n\'est plus le même cas — il faut re-mesurer, pas ' +
       'étendre l\'exception.',
+  },
+  {
+    page: '/services',
+    cle: 'faq',
+    raison:
+      'Accordéon de questions : chaque ligne porte la question à gauche et sa commande « + / − » ' +
+      'plaquée à droite (justify-content: space-between), séparées par un filet de laiton de bord à ' +
+      'bord. Les 680 px mesurés entre la fin de la question et la commande sont la ZONE DE CLIC de ' +
+      'la ligne, pas un vide de composition — c\'est le motif universel d\'une FAQ, et le ' +
+      'bêta-test du 23/08 ne l\'a pas relevé. Mesure au 23/08 : bandes latérales 0 / 0.',
+  },
+  {
+    page: '/contact',
+    cle: 'titre-faq-contact',
+    raison:
+      'Même accordéon que /services « faq », même motif, même raison : la plage entre la question ' +
+      'et sa commande « + / − » est la zone de clic, fermée par un filet de bord à bord.',
   },
   // Exemple de forme attendue pour une future exception, laissé en
   // commentaire pour ne pas être pris pour une exception active :
@@ -185,7 +222,7 @@ async function servirLeLivrable() {
  * Fonction exécutée DANS la page (Playwright page.evaluate) : mesure toutes
  * les sections d'un coup, un seul aller-retour navigateur ↔ Node par page.
  */
-function mesurerLesSectionsDeLaPage(bandeVideMaxPx) {
+function mesurerLesSectionsDeLaPage({ bandeVideMaxPx, gouttiereMaxPart }) {
   /** Visible au sens de la garde : ni caché, ni décoratif hors flux. */
   function estVisible(el) {
     if (typeof el.checkVisibility === 'function') {
@@ -305,10 +342,40 @@ function mesurerLesSectionsDeLaPage(bandeVideMaxPx) {
     let occupeGauche = Infinity;
     let occupeDroit = -Infinity;
     let compte = 0;
+    /*
+     * LA GOUTTIÈRE — le point aveugle trouvé au bêta-test du 23/08/2026.
+     * Cette fonction ne rendait que le min et le max des x occupés : tout
+     * ce qui se trouvait ENTRE les deux était présumé plein. Or le patron
+     * .marge-active pose une colonne de texte de 544 px à gauche et un
+     * dessin de 288 px collé à droite : les bords sont occupés, la garde
+     * disait 0 px… et 460 à 680 px de noir séparaient les deux. « Une
+     * colonne étroite avec un demi-écran de noir à côté » — le testeur a vu
+     * exactement ce que le client avait signalé trois jours plus tôt. Une
+     * garde qui ne regarde pas un endroit ne le protège pas : elle le
+     * certifie à tort.
+     *
+     * On garde donc TOUS les intervalles horizontaux occupés, et on calcule
+     * la plus grande plage vide entre deux d'entre eux. C'est ce que l'œil
+     * mesure : pas « le contenu va-t-il jusqu'au bord ? », mais « y a-t-il
+     * quelque part une bande de noir plus large que le seuil ? ».
+     */
+    const intervalles = [];
     const grandir = (gauche, droite) => {
       compte += 1;
       if (gauche < occupeGauche) occupeGauche = gauche;
       if (droite > occupeDroit) occupeDroit = droite;
+      intervalles.push([gauche, droite]);
+    };
+    const plusGrandeGouttiere = () => {
+      if (intervalles.length < 2) return 0;
+      intervalles.sort((a, b) => a[0] - b[0]);
+      let finCourante = intervalles[0][1];
+      let max = 0;
+      for (const [g, d] of intervalles) {
+        if (g > finCourante) max = Math.max(max, g - finCourante);
+        if (d > finCourante) finCourante = d;
+      }
+      return max;
     };
 
     for (const el of racine.querySelectorAll('*')) {
@@ -345,6 +412,43 @@ function mesurerLesSectionsDeLaPage(bandeVideMaxPx) {
         }
       }
 
+      /*
+       * UN FILET EST DE L'ENCRE — appris le 23/08/2026. Le bêta-testeur
+       * validait sans réserve les appels finaux (« texte à gauche, bouton à
+       * droite, alignés sur la même bande. Rien à redire ») pendant que
+       * cette garde y mesurait 411 px de vide. La différence : le filet de
+       * laiton qui court au-dessus, de bord à bord, et que l'œil lit comme
+       * la ligne qui tient les deux ensemble. Idem pour le trait de cote
+       * (un <span> sans texte, à fond laiton) et le filet au-dessus de
+       * chaque chiffre de marge.
+       *
+       * Ce qui compte comme filet : une bordure HORIZONTALE visible (haut ou
+       * bas — une bordure verticale ne couvre pas de largeur), ou, sur un
+       * élément sans enfant ni texte, un fond non transparent. Toujours
+       * avec une opacité calculée non nulle : un trait replié à scaleX(0)
+       * ou effacé n'est pas de l'encre. Restreint à ce qui est réellement
+       * peint ; une bordure à 0 px ou `none` ne compte pas.
+       */
+      const cs = getComputedStyle(el);
+      const opacite = Number(cs.opacity);
+      if (opacite > 0.05) {
+        const bordureVisible = (largeur, style, couleur) =>
+          parseFloat(largeur) > 0 && style !== 'none' && style !== 'hidden' && !/rgba?\(\s*\d+,\s*\d+,\s*\d+,\s*0\)/.test(couleur);
+        const filetHaut = bordureVisible(cs.borderTopWidth, cs.borderTopStyle, cs.borderTopColor);
+        const filetBas = bordureVisible(cs.borderBottomWidth, cs.borderBottomStyle, cs.borderBottomColor);
+        const fondPeint =
+          el.children.length === 0 &&
+          el.textContent.trim().length === 0 &&
+          cs.backgroundColor !== 'rgba(0, 0, 0, 0)' &&
+          cs.backgroundColor !== 'transparent';
+        if (filetHaut || filetBas || fondPeint) {
+          const rect = el.getBoundingClientRect();
+          // Le transform (scaleX) est deja applique dans getBoundingClientRect :
+          // un trait replie a 0 rend une largeur de 0 et ne compte pas.
+          if (rect.width > 1 && rect.height > 0) grandir(rect.left, rect.right);
+        }
+      }
+
       for (const noeud of el.childNodes) {
         if (noeud.nodeType !== Node.TEXT_NODE) continue;
         if (noeud.textContent.trim().length === 0) continue;
@@ -356,7 +460,7 @@ function mesurerLesSectionsDeLaPage(bandeVideMaxPx) {
         }
       }
     }
-    return { occupeGauche, occupeDroit, compte };
+    return { occupeGauche, occupeDroit, compte, gouttiere: plusGrandeGouttiere() };
   }
 
   const sections = Array.from(document.querySelectorAll('section'));
@@ -396,7 +500,7 @@ function mesurerLesSectionsDeLaPage(bandeVideMaxPx) {
 
   const resultats = [];
   for (const { racineMesure, membres } of unites) {
-    const { occupeGauche, occupeDroit, compte } = occupationSous(racineMesure);
+    const { occupeGauche, occupeDroit, compte, gouttiere } = occupationSous(racineMesure);
     const enGroupe = membres.length > 1;
 
     for (const section of membres) {
@@ -429,7 +533,12 @@ function mesurerLesSectionsDeLaPage(bandeVideMaxPx) {
         largeurOccupee: occupeDroit - occupeGauche,
         bandeGauche,
         bandeDroite,
-        conforme: bandeGauche <= bandeVideMaxPx && bandeDroite <= bandeVideMaxPx,
+        gouttiere,
+        gouttiereMaxPx: (zoneDroite - zoneGauche) * gouttiereMaxPart,
+        conforme:
+          bandeGauche <= bandeVideMaxPx &&
+          bandeDroite <= bandeVideMaxPx &&
+          gouttiere <= (zoneDroite - zoneGauche) * gouttiereMaxPart,
       });
     }
   }
@@ -443,9 +552,9 @@ const LARGEUR_SECTION_COL = 46;
 function ligneEnTete() {
   console.log(
     `${'Statut'.padEnd(7)}${'Page'.padEnd(LARGEUR_PAGE_COL)}${'Section'.padEnd(LARGEUR_SECTION_COL)}` +
-      `${'Bande G.'.padStart(9)}${'Bande D.'.padStart(9)}${'Seuil'.padStart(8)}`,
+      `${'Bande G.'.padStart(9)}${'Bande D.'.padStart(9)}${'Milieu'.padStart(9)}${'Seuils'.padStart(8)}`,
   );
-  console.log('-'.repeat(7 + LARGEUR_PAGE_COL + LARGEUR_SECTION_COL + 9 + 9 + 8));
+  console.log('-'.repeat(7 + LARGEUR_PAGE_COL + LARGEUR_SECTION_COL + 9 + 9 + 9 + 8));
 }
 
 function tronque(texte, longueur) {
@@ -458,7 +567,7 @@ function ligneResultat(pageUrl, r) {
   const section = tronque(r.etiquette, LARGEUR_SECTION_COL - 1).padEnd(LARGEUR_SECTION_COL);
 
   if (!r.contenuDetecte) {
-    console.log(`${'IGNORÉ'.padEnd(7)}${page}${section}${'—'.padStart(9)}${'—'.padStart(9)}${'—'.padStart(8)}`);
+    console.log(`${'IGNORÉ'.padEnd(7)}${page}${section}${'—'.padStart(9)}${'—'.padStart(9)}${'—'.padStart(9)}${'—'.padStart(8)}`);
     return { echec: false, ignore: true };
   }
 
@@ -467,8 +576,9 @@ function ligneResultat(pageUrl, r) {
   const statut = conforme ? 'OK' : 'ECHEC';
   const bandeG = `${r.bandeGauche.toFixed(0)}px`.padStart(9);
   const bandeD = `${r.bandeDroite.toFixed(0)}px`.padStart(9);
-  const seuil = `${BANDE_VIDE_MAX_PX}px`.padStart(8);
-  console.log(`${statut.padEnd(7)}${page}${section}${bandeG}${bandeD}${seuil}`);
+  const gout = `${(r.gouttiere ?? 0).toFixed(0)}px`.padStart(9);
+  const seuil = `${BANDE_VIDE_MAX_PX}/${Math.round(r.gouttiereMaxPx ?? 0)}`.padStart(8);
+  console.log(`${statut.padEnd(7)}${page}${section}${bandeG}${bandeD}${gout}${seuil}`);
   if (exemption) {
     console.log(`       └ exemptée : ${exemption.raison}`);
   }
@@ -553,7 +663,10 @@ async function principal() {
         continue;
       }
 
-      const mesure = await page.evaluate(mesurerLesSectionsDeLaPage, BANDE_VIDE_MAX_PX);
+      const mesure = await page.evaluate(mesurerLesSectionsDeLaPage, {
+        bandeVideMaxPx: BANDE_VIDE_MAX_PX,
+        gouttiereMaxPart: GOUTTIERE_MAX_PART,
+      });
       if (mesure.erreur) {
         echecs += 1;
         console.log(`${'ECHEC'.padEnd(7)}${tronque(urlPage, LARGEUR_PAGE_COL - 1).padEnd(LARGEUR_PAGE_COL)}${mesure.erreur}`);
@@ -564,7 +677,7 @@ async function principal() {
         const { echec, exempte } = ligneResultat(urlPage, r);
         if (echec) {
           echecs += 1;
-          echecsDetail.push({ page: urlPage, section: r.etiquette, bandeGauche: r.bandeGauche, bandeDroite: r.bandeDroite });
+          echecsDetail.push({ page: urlPage, section: r.etiquette, bandeGauche: r.bandeGauche, bandeDroite: r.bandeDroite, gouttiere: r.gouttiere ?? 0, gouttiereMaxPx: r.gouttiereMaxPx ?? 0 });
         }
         if (exempte) exemptees += 1;
       }
@@ -574,9 +687,12 @@ async function principal() {
     if (echecs > 0) {
       const lignes = [`ÉCHEC — ${echecs} section(s) avec une bande vide de plus de ${BANDE_VIDE_MAX_PX} px :`, ''];
       for (const e of echecsDetail) {
-        const cote = e.bandeGauche > e.bandeDroite ? 'gauche' : 'droite';
-        const largeur = Math.round(Math.max(e.bandeGauche, e.bandeDroite));
-        lignes.push(`  - ${e.page} — « ${e.section} » : bande vide à ${cote}, ${largeur} px.`);
+        const lateraleEnFaute = Math.max(e.bandeGauche, e.bandeDroite) > BANDE_VIDE_MAX_PX;
+        const cote = lateraleEnFaute
+          ? e.bandeGauche > e.bandeDroite ? 'à gauche' : 'à droite'
+          : `au milieu (gouttière entre deux contenus, seuil ${Math.round(e.gouttiereMaxPx)} px)`;
+        const largeur = Math.round(lateraleEnFaute ? Math.max(e.bandeGauche, e.bandeDroite) : e.gouttiere);
+        lignes.push(`  - ${e.page} — « ${e.section} » : bande vide ${cote}, ${largeur} px.`);
       }
       lignes.push(
         '',

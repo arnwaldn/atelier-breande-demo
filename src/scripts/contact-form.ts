@@ -34,6 +34,26 @@ function setErreur(id: string, actif: boolean, texte: string) {
   champ.setAttribute('aria-invalid', actif ? 'true' : 'false');
 }
 
+/*
+  L'ERREUR S'EFFACE QUAND ON CORRIGE — beta-test du 23/08 : « L'adresse email
+  n'est pas valide » restait affiche sous une adresse devenue parfaitement
+  valide, jusqu'au clic suivant. Le visiteur corrigeait et le site continuait
+  de lui dire qu'il avait tort.
+
+  Regle asymetrique, et c'est voulu : on EFFACE une erreur des que la saisie
+  devient valide, mais on n'en POSE jamais une pendant la frappe — un champ
+  qui rougit a la troisieme lettre d'une adresse est une punition, pas une
+  aide. L'erreur ne se pose qu'a la soumission ; elle se retire a la premiere
+  frappe qui la rend fausse.
+*/
+for (const id of ['nom', 'email', 'message']) {
+  const champ = form.querySelector('#' + id) as HTMLInputElement | HTMLTextAreaElement | null;
+  champ?.addEventListener('input', () => {
+    if (champ.getAttribute('aria-invalid') !== 'true') return;
+    if (regles[id]!.valide(champ.value)) setErreur(id, false, '');
+  });
+}
+
 form.addEventListener('submit', (e) => {
   e.preventDefault();
 

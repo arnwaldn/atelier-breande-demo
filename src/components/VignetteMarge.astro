@@ -1,0 +1,40 @@
+---
+/**
+ * VignetteMarge.astro — LA VIGNETTE QUI S'OUVRE.
+ *
+ * Le quatrieme geste de marge, et le seul qui n'avait jamais ete employe
+ * jusqu'au 23/08/2026. Il arrive sur un constat du beta-test : agrandir un
+ * dessin au trait pour remplir une marge de 780 px ne marche que pour les
+ * dessins larges (l'etabli, la verriere) ; une elevation d'applique ou de
+ * lampadaire, etroite et haute par nature, devient a 544 px un squelette de
+ * lignes avec plus de vide qu'avant. Le seul patron du site que le testeur
+ * n'avait PAS signale comme vide est celui des travees de services : une
+ * photo sur une moitie, le texte sur l'autre. C'est lui qu'on reprend ici.
+ *
+ * L'image porte le volet existant (.volet-image, le geste signature qui se
+ * retire comme un store) — aucune regle d'animation nouvelle. Le pilote
+ * data-revelation est sur le PARENT, jamais sur le cadre clippe (regle de
+ * pose de l'ADR-002 : un cadre dont le clip-path reduit la surface a zero
+ * n'est plus jamais vu « intersectant » par l'observateur).
+ *
+ * Toutes les images de marge sont des vues d'atelier generees, sans lieu,
+ * enseigne ni texte identifiable (regle des donnees de demo) ; la mention
+ * IA du pied de page les couvre comme toutes les autres photos du site.
+ */
+import type { ImageMetadata } from 'astro';
+import Visuel from './Visuel.astro';
+
+interface Props {
+  src: ImageMetadata;
+  alt: string;
+  legende?: string;
+}
+const { src, alt, legende } = Astro.props;
+---
+
+<figure class="vignette-marge" data-revelation>
+  <div class="vignette-marge__cadre volet-image">
+    <Visuel src={src} alt={alt} sizes="(min-width: 64rem) 40vw, 100vw" />
+  </div>
+  {legende && <figcaption class="vignette-marge__legende">{legende}</figcaption>}
+</figure>
