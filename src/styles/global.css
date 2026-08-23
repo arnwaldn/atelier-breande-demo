@@ -999,9 +999,23 @@
   flex-direction: column;
   gap: 0.5rem;
 }
+.carte-piece {
+  /* Conteneur de requete : le nom ci-dessous se dimensionne sur la largeur
+     REELLE de la carte (defaut « Encorbellement », capture du client 23/08 :
+     a 144 px de carte, le plancher de --t-piece debordait de 76 px). La
+     largeur d'une carte vient de sa colonne de grille, jamais de son
+     contenu : le containment inline-size ne change rien au layout. */
+  container-type: inline-size;
+}
 .carte-piece__nom {
   font-family: var(--font-display);
-  font-size: var(--t-piece);
+  /* 11.5cqw : sur une carte de 144 px -> ~16,6 px, « Encorbellement » tient ;
+     des ~300 px de carte le clamp rend la main a --t-piece, rien ne change.
+     Hors d'un conteneur (reutilisations de la classe), cqw retombe sur le
+     petit viewport : valeur enorme, clampee a --t-piece — inoffensif. */
+  font-size: clamp(1.05rem, 11.5cqw, var(--t-piece));
+  overflow-wrap: break-word;
+  hyphens: auto;
   color: var(--color-breande-paper);
   line-height: 1.2;
 }
@@ -3455,6 +3469,18 @@ html.lenis {
 .ruban-gestes[data-ruban-pilote] .ruban-gestes__fenetre {
   overflow: hidden;
   scroll-snap-type: none;
+}
+/* CHACUN SA COUCHE (defaut Samsung du 23/08, capture du client) : la piste
+   translatee est une seule grande couche ; sur Chrome Android, ses tuiles
+   jamais visibles sans transform (le bas du panneau 3 : carte + fond nuit)
+   peuvent etre rasterisees EN RETARD pendant la traversee — la texture du
+   mur apparaissait a la place de la carte « Conseiller ». Non reproductible
+   sur Chromium de bureau (rasterisation plus prompte) : correction par la
+   parade standard — promouvoir chaque panneau en couche composited propre,
+   rasterisee des sa creation. Cout : ~3 couches de panneau en memoire GPU,
+   la ou vivent deja leurs images. */
+.ruban-gestes[data-ruban-pilote] .ruban-gestes__panneau {
+  transform: translateZ(0);
 }
 
 @media (prefers-reduced-motion: reduce) {
