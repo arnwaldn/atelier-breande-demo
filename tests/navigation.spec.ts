@@ -185,7 +185,36 @@ test.describe('le fleuve', () => {
 
   test('avec le mouvement permis, le bas de page navigue vers la suite', async ({ page }) => {
     await page.goto('/');
-    // Un vrai défilement d'usager (le déclencheur exige d'avoir défilé).
+    // Un vrai GESTE d'usager : le déclencheur écoute la molette/le doigt,
+    // pas les déplacements programmatiques (window.scrollTo n'arme rien —
+    // c'est le même canal qu'une restauration de position).
+    await page.mouse.wheel(0, 400);
+    // Le lissage (Lenis) anime encore vers SA cible : un scrollTo lancé
+    // pendant l'animation est écrasé (mesuré : scrollY retombe à 400).
+    await page.waitForTimeout(900);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.waitForURL('**/latelier', { timeout: 8000 });
+    expect(new URL(page.url()).pathname).toBe('/latelier');
+  });
+
+  test('le retour arrière ne ré-embarque pas, et le fleuve se réarme au geste suivant', async ({ page }) => {
+    await page.goto('/');
+    await page.mouse.wheel(0, 400);
+    await page.waitForTimeout(900); // laisser le lissage se poser (cf. supra)
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.waitForURL('**/latelier', { timeout: 8000 });
+    await page.goBack();
+    expect(new URL(page.url()).pathname).toBe('/');
+    // Sans geste après le retour : aucune re-navigation, même bandeau visible.
+    await page.waitForTimeout(1200);
+    expect(new URL(page.url()).pathname).toBe('/');
+    // Un geste réel : REMONTER puis redescendre (le geste du bêta-test du
+    // 23/08) — le déclencheur exige un vrai geste ET un nouveau
+    // franchissement du seuil de visibilité du bandeau.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(300);
+    await page.mouse.wheel(0, 400);
+    await page.waitForTimeout(900); // idem : le lissage d'abord
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await page.waitForURL('**/latelier', { timeout: 8000 });
     expect(new URL(page.url()).pathname).toBe('/latelier');

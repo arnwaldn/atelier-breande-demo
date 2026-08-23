@@ -11,13 +11,11 @@
  *     En mouvement reduit ou sans script, AUCUNE navigation automatique :
  *     le lien du bandeau fait foi. Une navigation non sollicitee est pour
  *     un lecteur d'ecran ce qu'un contenu cache est pour l'oeil.
- *  2. Exige un defilement REEL — mesure en DELTA depuis la position
- *     d'arrivee, jamais en simple evenement scroll : au retour arriere, le
- *     navigateur restaure la position (souvent en bas) en EMETTANT un
- *     evenement scroll — un declencheur naif re-naviguerait aussitot vers
- *     la page qu'on vient de quitter et le bouton retour serait piege.
- *     Avec le delta : arrivee restauree en bas = delta nul = rien ; une
- *     page courte au chargement = delta nul = rien non plus.
+ *  2. Exige un GESTE reel (molette, doigt, touche de defilement) : la
+ *     restauration du bouton retour n'emet aucun de ces evenements — le
+ *     retour n'est jamais piege — et le fleuve se REARME au premier geste
+ *     apres un retour (beta-test du 23/08). Une page courte au chargement
+ *     n'embarque personne : pas de geste, pas de navigation.
  *  3. Se declenche UNE fois (verrou), par location.assign : une navigation
  *     vraie, historique normal, bouton retour intact.
  *  4. Temporisation de 600 ms a visibilite pleine ; si le bandeau ressort
@@ -42,27 +40,66 @@ function demarrer(): void {
     armer();
   };
 
-  // La position d'arrivee — capturee au chargement du module, recalee a
-  // pageshow (bfcache) : c'est la reference du delta du garde-fou 2.
-  let positionArrivee = window.scrollY;
-  window.addEventListener('pageshow', () => {
-    positionArrivee = window.scrollY;
+  // LE GESTE REEL (garde-fou 2, re-ecrit apres le beta-test du 23/08 :
+  // « le fleuve ne se rearme jamais apres un retour arriere ») : le delta
+  // de position depuis l'arrivee ne suffisait pas — remonter 3 000 px puis
+  // redescendre au meme point donne un delta nul. On ecoute donc les
+  // GESTES eux-memes (molette, doigt, touches de defilement), qu'aucune
+  // restauration de position n'emet jamais — le bouton retour reste sur.
+  // Ceinture complementaire pour la barre de defilement a la souris (qui
+  // n'emet aucun de ces evenements) : un deplacement > 100 px survenu bien
+  // apres le chargement (1,5 s), quand toute restauration est passee.
+  let gesteReel = false;
+  const marquerGeste = () => {
+    gesteReel = true;
+  };
+  window.addEventListener('wheel', marquerGeste, { passive: true });
+  window.addEventListener('touchmove', marquerGeste, { passive: true });
+  const TOUCHES_DEFILEMENT = new Set(['PageDown', 'PageUp', 'ArrowDown', 'ArrowUp', 'End', 'Home', ' ']);
+  window.addEventListener('keydown', (e) => {
+    if (TOUCHES_DEFILEMENT.has(e.key)) marquerGeste();
   });
-  const DELTA_MIN_PX = 100;
+  const t0 = performance.now();
+  let referenceTardive: number | null = null;
+  // RETOUR PAR BFCACHE : le navigateur restaure la page avec tout son etat
+  // JavaScript — gesteReel resterait vrai (retour re-embarque aussitot) et
+  // le verrou de declenchement resterait pose (fleuve mort). On repart a
+  // neuf : le retour n'embarque pas, le prochain geste rearme.
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) {
+      gesteReel = false;
+      referenceTardive = null;
+      rearmer();
+    }
+  });
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (gesteReel || performance.now() - t0 < 1500) return;
+      if (referenceTardive === null) referenceTardive = window.scrollY;
+      else if (Math.abs(window.scrollY - referenceTardive) > 100) gesteReel = true;
+    },
+    { passive: true }
+  );
+
+  let declenche = false;
+  let minuteur: ReturnType<typeof setTimeout> | null = null;
+  const rearmer = (): void => {
+    declenche = false;
+    if (minuteur !== null) {
+      clearTimeout(minuteur);
+      minuteur = null;
+    }
+  };
 
   const armer = (): void => {
-    let declenche = false;
-    let minuteur: ReturnType<typeof setTimeout> | null = null;
-
     const observateur = new IntersectionObserver(
       (entrees) => {
         for (const entree of entrees) {
           if (declenche) return;
-          const aDefile = Math.abs(window.scrollY - positionArrivee) > DELTA_MIN_PX;
-          if (entree.isIntersecting && entree.intersectionRatio >= 0.98 && aDefile) {
+          if (entree.isIntersecting && entree.intersectionRatio >= 0.98 && gesteReel) {
             minuteur = setTimeout(() => {
               declenche = true;
-              observateur.disconnect();
               location.assign(lien.href);
             }, DELAI_MS);
           } else if (minuteur !== null) {

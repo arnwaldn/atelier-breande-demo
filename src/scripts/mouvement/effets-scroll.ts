@@ -252,6 +252,18 @@ function demarrerRuban(section: HTMLElement): (() => void) | void {
   mesurer();
   actualiserLegendes(0);
 
+  /* LE MODE DE PILOTAGE (defaut Samsung du 23/08, capture + contre-test du
+     client : « il faut descendre puis remonter pour qu'elle apparaisse ») :
+     sur mobile, translater la piste en transform laissait Chrome Android
+     rasteriser EN RETARD les zones jamais visibles sans transform — le bas
+     du panneau 3 restait transparent a la premiere traversee, et la
+     promotion des panneaux en couches (translateZ) n'a pas suffi sur
+     l'appareil reel. Le scrub pilote donc fenetre.scrollLeft sous 64 rem :
+     un defilement NATIF, le seul chemin que le moteur pre-peint dans l'axe
+     du deplacement. Le desktop garde la translation de calque, eprouvee. */
+  const mqDesktop = window.matchMedia(SEUIL_DESKTOP);
+  let cibleScrollNatif = 0;
+
   // La CSS neutralise ici le défilement natif (overflow-x: auto — le repli
   // sans script) : le script prend la main, la piste ne se déplace plus
   // qu'en transform. Remise à zéro du défilement natif au cas où le
@@ -276,7 +288,12 @@ function demarrerRuban(section: HTMLElement): (() => void) | void {
   // `scroll` couvre les TROIS déclencheurs à la fois (Tab, lecteur d'écran,
   // Ctrl+F) sans avoir à les distinguer.
   const surDefilementNatif = () => {
-    if (fenetre.scrollLeft !== 0) fenetre.scrollLeft = 0;
+    if (mqDesktop.matches) {
+      if (fenetre.scrollLeft !== 0) fenetre.scrollLeft = 0;
+    } else if (Math.abs(fenetre.scrollLeft - cibleScrollNatif) > 1) {
+      // Mode natif : realigner sur la position du scrub, jamais sur zero.
+      fenetre.scrollLeft = cibleScrollNatif;
+    }
   };
   fenetre.addEventListener('scroll', surDefilementNatif, { passive: true });
 
@@ -313,13 +330,18 @@ function demarrerRuban(section: HTMLElement): (() => void) | void {
       // l'affectation de la constante ci-dessous ne soit terminée (zone
       // morte temporelle) ; `soi`, lui, EST déjà l'instance complète.
       const courseTotale = soi.end - soi.start;
-      const palierPx = window.matchMedia(SEUIL_DESKTOP).matches ? SEUIL_PALIER_PX : SEUIL_PALIER_MOBILE_PX;
+      const palierPx = mqDesktop.matches ? SEUIL_PALIER_PX : SEUIL_PALIER_MOBILE_PX;
       const seuil = courseTotale > 0 ? palierPx / courseTotale : 0;
       const diviseur = 1 - seuil;
       const progression = diviseur > 0 ? Math.max(0, (soi.progress - seuil) / diviseur) : 0;
 
       const rubanX = -distanceMax * progression;
-      piste.style.setProperty('--ruban-x', `${rubanX}px`);
+      if (mqDesktop.matches) {
+        piste.style.setProperty('--ruban-x', `${rubanX}px`);
+      } else {
+        cibleScrollNatif = -rubanX;
+        fenetre.scrollLeft = cibleScrollNatif;
+      }
       const scaleOmbre = OMBRE_SCALE_DEBUT + (OMBRE_SCALE_FIN - OMBRE_SCALE_DEBUT) * soi.progress;
       const opaciteOmbre = OMBRE_OPACITE_DEBUT + (OMBRE_OPACITE_FIN - OMBRE_OPACITE_DEBUT) * soi.progress;
       images.forEach((image, i) => {

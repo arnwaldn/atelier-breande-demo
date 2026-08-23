@@ -3061,10 +3061,10 @@ html.lenis {
   top: 0;
   height: 100svh;
 }
-.ruban-gestes__piste {
-  transform: translate3d(var(--ruban-x, 0px), 0, 0);
-  will-change: transform;
-}
+/* Sous 64 rem le scrub pilote fenetre.scrollLeft (defilement natif — voir
+   effets-scroll.ts, defaut Samsung du 23/08) : la piste mobile reste un
+   contenu de scroller ordinaire, sans transform ni couche dediee. La
+   translation de calque (--ruban-x) vit dans le bloc 64 rem plus bas. */
 .ruban-gestes__image-mouvement {
   transform: translate3d(var(--ruban-image-x, 0px), 0, 0);
 }
@@ -3315,11 +3315,16 @@ html.lenis {
      RACCOURCI d'autant la course utile du panneau « Conseiller », qui
      n'avait déjà pas de marge à céder — la course s'allonge, elle ne se
      redistribue pas. */
-  /* Sticky et transform sont poses en base depuis le lot 6 (scrub a
-     toutes les largeurs) ; seul l'ordre de grandeur de la course change
-     ici : plus long sur grand ecran. */
+  /* Sticky est pose en base (scrub a toutes les largeurs, lot 6) ; la
+     course est plus longue sur grand ecran, et c'est ICI seulement que la
+     piste se translate en calque — sous 64 rem, le scrub pilote le
+     defilement natif de la fenetre (voir effets-scroll.ts). */
   :where(html.js) .ruban-gestes {
     height: calc(340svh + 500px);
+  }
+  .ruban-gestes__piste {
+    transform: translate3d(var(--ruban-x, 0px), 0, 0);
+    will-change: transform;
   }
   .ruban-gestes__panneau {
     /* 86vw et non 78vw (recette DA du 19/08) : le panneau redevient aussi
@@ -3470,18 +3475,7 @@ html.lenis {
   overflow: hidden;
   scroll-snap-type: none;
 }
-/* CHACUN SA COUCHE (defaut Samsung du 23/08, capture du client) : la piste
-   translatee est une seule grande couche ; sur Chrome Android, ses tuiles
-   jamais visibles sans transform (le bas du panneau 3 : carte + fond nuit)
-   peuvent etre rasterisees EN RETARD pendant la traversee — la texture du
-   mur apparaissait a la place de la carte « Conseiller ». Non reproductible
-   sur Chromium de bureau (rasterisation plus prompte) : correction par la
-   parade standard — promouvoir chaque panneau en couche composited propre,
-   rasterisee des sa creation. Cout : ~3 couches de panneau en memoire GPU,
-   la ou vivent deja leurs images. */
-.ruban-gestes[data-ruban-pilote] .ruban-gestes__panneau {
-  transform: translateZ(0);
-}
+
 
 @media (prefers-reduced-motion: reduce) {
   .ruban-gestes {
@@ -3604,17 +3598,35 @@ html.lenis {
   text-decoration: none;
 }
 .suite-page__lien::after {
-  /* La fleche — en pseudo-element, comme le tiret des .etiquette : rien a
-     controler comme texte (elle est decorative), meme geste au survol. */
-  content: '92';
-  font-family: var(--font-body);
-  font-size: 0.5em;
-  color: var(--color-breande-laiton-clair);
+  /* La fleche est DESSINEE (bordures + rotation), comme le tiret des
+     .etiquette : jamais un glyphe — la premiere version posait U+2192 en
+     content, un caractere ABSENT du sous-ensemble de polices embarque, et
+     un accident d'echappement l'avait de surcroit transforme en caractere
+     de controle suivi de « 92 » (capture du client, 23/08 au soir). Une
+     geometrie CSS ne depend d'aucune police et d'aucun echappement. */
+  content: '';
+  display: inline-block;
+  width: 0.34em;
+  height: 0.34em;
+  margin-inline-start: 0.1em;
+  border-block-start: 3px solid var(--color-breande-laiton-clair);
+  border-inline-end: 3px solid var(--color-breande-laiton-clair);
+  transform: rotate(45deg);
   transition: transform var(--ms-survol) var(--ease-etat);
 }
 .suite-page__lien:hover::after,
 .suite-page__lien:focus-visible::after {
-  transform: translateX(0.4em);
+  transform: rotate(45deg) translate(0.28em, -0.28em);
+}
+.suite-page__mentions {
+  /* Le beta-test du 23/08 : quatre pages sur cinq n'offraient plus AUCUN
+     acces aux mentions legales — le bas de page etait devenu une trappe.
+     Un lien discret dans la ligne de fiction : la conformite sans casser
+     le fleuve. */
+  margin-inline-start: 0.6em;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 .suite-page__fiction {
   margin-top: 2.2rem;
