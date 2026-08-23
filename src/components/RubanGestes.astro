@@ -94,9 +94,26 @@ const TEMPERATURES: Record<string, 'creer' | 'restaurer' | 'conseiller'> = {
         défilement scrubbé qu'il ne perçoit pas comme un mouvement continu,
         et chaque panneau porte déjà son propre <h2> — annoncer l'index actif
         en direct ajouterait du bruit (interruptions à chaque frame de
-        scrub) sans lever une confusion qui ne se pose pas pour lui. */}
-    <div class="ruban-gestes__reperes" data-ruban-reperes aria-hidden="true">
+        scrub) sans lever une confusion qui ne se pose pas pour lui.
+        DANS la fenêtre, parce qu'elle est sticky à partir de 64 rem et
+        qu'il doit rester épinglé avec elle. Masqué sous 64 rem. */}
+    <div class="ruban-gestes__reperes ruban-gestes__reperes--epingle" data-ruban-reperes aria-hidden="true">
       {gestes.map(() => <span class="ruban-gestes__repere" data-ruban-repere />)}
     </div>
   </div>
+  {/* LE MÊME REPÈRE, palier mobile — FRÈRE de la fenêtre (23/08, bêta-test :
+      « la carte suivante est tranchée net, sans indice qu'on peut balayer »).
+      À l'intérieur il partait avec les panneaux au premier glissement
+      (mesuré à 360 : dans la boîte de 696 px de la fenêtre). Sous le ruban,
+      il reste en place ; src/scripts/ruban-mobile.ts le suit. Sans script,
+      le premier trait est plein dès le HTML. Masqué dès 64 rem. */}
+  <div class="ruban-gestes__reperes ruban-gestes__reperes--mobile" aria-hidden="true">
+    {gestes.map((_, i) => (
+      <span class:list={['ruban-gestes__repere', i === 0 && 'ruban-gestes__repere--actif']} data-ruban-repere-mobile />
+    ))}
+  </div>
 </section>
+
+{/* Sous 64 rem, le ruban defile nativement : ce pilote tient le trait actif a
+    jour. Sans script, le premier trait est plein des le HTML (ci-dessus). */}
+<script>import '../scripts/ruban-mobile';</script>

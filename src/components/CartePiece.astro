@@ -81,8 +81,14 @@ const slug = href.split('/').filter(Boolean).pop();
     />
   </span>
   <span class="carte-piece__corps">
-    <EtiquetteTechnique items={matieres} />
+    {/* LE NOM D'ABORD, la matiere ensuite (23/08). L'etiquette de matiere
+        passait avant le nom : quand elle tenait sur deux lignes (« Doucine »),
+        le nom descendait de 28 px par rapport a ses voisines — une rangee de
+        titres en dents de scie, tres visible sur une grille. Les sept noms
+        tiennent sur une ligne ; l'etiquette, elle, peut s'enrouler en
+        dessous sans rien decaler au-dessus. */}
     <span class="carte-piece__nom">{nom}</span>
+    <EtiquetteTechnique items={matieres} />
     <span class="carte-piece__specs">
       <span>à partir de {prix}</span>
       <span>{delaiCourant}</span>

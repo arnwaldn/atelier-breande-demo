@@ -128,21 +128,11 @@ const EXCEPTIONS = [
       'max-width:var(--mesure)), pas un oubli de mise en page. Bandes symétriques (392 px des deux ' +
       'côtés au premier relevé, 2026-08-20) : la preuve d\'un centrage voulu, jamais d\'une dérive.',
   },
-  {
-    page: '/',
-    cle: 'Repères de l’atelier',
-    raison:
-      'LIMITE DE LA MESURE, pas un vide de composition — vérifié à la capture ET au relevé ' +
-      'de géométrie le 20/08/2026. La grille .grille-reperes occupe 1 328 px, soit la zone ' +
-      'utile ENTIÈRE, en quatre colonnes strictement égales de 314 px. Les 134 px relevés à ' +
-      'droite sont la fin de la dernière LÉGENDE (« entre la visite et le devis », plus ' +
-      'courte que sa colonne), et cette garde mesure le texte rendu, jamais la boîte qui le ' +
-      'contient — c\'est ce choix qui la rend fiable partout ailleurs. Allonger ce libellé ' +
-      'pour satisfaire une mesure serait écrire pour la garde et non pour le lecteur. ' +
-      'ATTENTION : cette exception vaut pour un dépassement de 14 px sur un seuil de 120. ' +
-      'Si le chiffre s\'éloigne, ce n\'est plus le même cas — il faut re-mesurer, pas ' +
-      'étendre l\'exception.',
-  },
+  // L'exception « Repères de l'atelier » (20/08, 134 px, « limite de la
+  // mesure ») a été RETIRÉE le 23/08 : le bêta-testeur a vu le défaut à l'œil
+  // (« la série s'arrête à x=1250 alors que tout s'aligne à 1385 »). Ce n'était
+  // donc pas la mesure qui se trompait. Corrigé par un filet au-dessus de
+  // chaque repère (.grille-reperes > *, global.css) — la garde le voit.
   {
     page: '/services',
     cle: 'faq',

@@ -406,8 +406,16 @@
     inset: 0;
     z-index: 0;
     pointer-events: none;
-    opacity: var(--matiere-fond, 0.3);
-    mix-blend-mode: soft-light;
+    /* SCREEN ET NON SOFT-LIGHT — 23/08/2026, le client : « on le devine a
+       peine ». Mesure sur capture : en fondu doux, passer l'opacite de 0 a 1
+       n'ajoutait que 1,5 niveau. Le fondu doux est proportionnel a la clarte
+       du fond ; sur une nuit a 8 % de luminance il ne rend rien, quelle que
+       soit l'opacite. Le levier n'etait pas l'opacite mais le MODE : screen
+       est additif, la matiere (retraitee sombre : moyenne 17, ecart-type 10)
+       ajoute de 0 a ~35 niveaux la ou l'enduit accroche la lumiere, et le
+       variateur de temperature continue de teinter le body en dessous. */
+    opacity: var(--matiere-fond, 0.85);
+    mix-blend-mode: screen;
     background-image: url('/matiere-platre.avif');
     background-size: cover;
     background-position: center;
@@ -1413,6 +1421,19 @@ html.mouvement .grille-reperes > [data-revelation]:not([data-revele]) {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--air-bloc) 1.5rem;
+}
+/* UN FILET AU-DESSUS DE CHAQUE REPERE, de bord a bord de sa colonne — 23/08,
+   sur deux retours concordants : la garde mesurait 134 px de vide a droite
+   (la derniere legende plus courte que sa colonne), et le beta-testeur
+   voyait « la serie s'arreter a x=1250 alors que tout le reste s'aligne a
+   1385 ». J'avais pose une exception en l'appelant « limite de la mesure » ;
+   un humain l'a vu a l'oeil, ce n'etait donc pas la mesure qui se trompait.
+   Le filet tient la colonne quelle que soit la longueur de sa legende —
+   c'est le meme geste que les chiffres de marge (.chiffre-marge), une seule
+   famille. */
+.grille-reperes > * {
+  border-top: 1px solid rgb(138 107 74 / 0.35);
+  padding-top: 1.1rem;
 }
 /* C13 (recette DA du 19/08) : à 768 px pile, les quatre chiffres clés en une
    seule rangée n'ont plus assez de place — la grille casse. 900 px est le
@@ -3054,7 +3075,18 @@ html.lenis {
    défilable au doigt (mobile, ou desktop sans script) n'a pas le problème
    qu'il corrige — un en-tête et une hauteur de page ordinaires restent
    visibles dans ces deux états, rien n'y donne l'illusion d'un blocage. */
-.ruban-gestes__reperes {
+/* VISIBLE A TOUTES LES LARGEURS depuis le 23/08/2026 (beta-test : « la carte
+   suivante est tranchee net au bord droit, sans indice qu'on peut balayer —
+   ca ressemble a un defaut d'affichage »). Le debord de 8 % ne suffisait pas
+   comme affordance. Sous 64 rem, src/scripts/ruban-mobile.ts suit le
+   defilement natif ; sans script, le premier trait est plein des le HTML. */
+.ruban-gestes__reperes--mobile {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+  padding-block: 0.9rem;
+}
+.ruban-gestes__reperes--epingle {
   display: none;
 }
 .ruban-gestes__repere {
@@ -3155,7 +3187,10 @@ html.lenis {
   /* Visible seulement sous html.js : c'est le script qui fait vivre l'index
      actif (effets-scroll.ts) — sans lui, trois traits qui ne racontent rien
      seraient un défaut de plus, pas une aide. */
-  :where(html.js) .ruban-gestes__reperes {
+  .ruban-gestes__reperes--mobile {
+    display: none;
+  }
+  :where(html.js) .ruban-gestes__reperes--epingle {
     display: flex;
     gap: 0.5rem;
   }

@@ -154,3 +154,41 @@ le texte se révélait sous lui. Corrigé dans le composant, une fois. Exception
 un titre qui peut être l'élément LCP de sa page (`revelation={false}`) — la
 règle « jamais d'animation sur le LCP » vaut page par page.
 
+## Amendement du 23/08/2026 — ce que le bêta-test a corrigé
+
+**Le fond se voit, désormais.** Posé en fondu doux (`soft-light`) le 20/08,
+le mur de plâtre ne rendait que 1,5 niveau de luminosité entre opacité 0 et
+1 — le fondu doux est proportionnel à la clarté du fond, nul sur une nuit à
+8 %. Le client : « on le devine à peine ». Le levier n'était pas l'opacité
+mais le mode : la matière est retraitée **sombre** (moyenne 17, écart-type
+10) et composée en **`screen`**, additif. Amplitude mesurée sur capture :
+21 à 67 sur 255 (contre 16-18). Contraste du texte vérifié sur les six pages
+à 0,85 : part sous 4,5:1 entre 0,3 et 1,1 %, part sous 3:1 en baisse partout.
+
+**La gouttière a son seuil.** Les 120 px de la recette n° 2 visaient une bande
+LATÉRALE. Une gouttière — du vide entre deux contenus qui se font face — se
+lit comme une respiration tant qu'elle reste proportionnée : seuil à **15 %
+de la zone utile** (~200 px à 1440), moins de la moitié de ce que le
+bêta-testeur a jugé gênant (37-45 %). La garde de composition mesure les
+deux, et voit un filet comme de l'encre : un appel final sous son filet de
+bord à bord n'est pas vide, le testeur l'a validé sans réserve.
+
+**Le quatrième geste existe.** La vignette qui s'ouvre n'avait jamais été
+employée. Six photos d'atelier générées (sans lieu, enseigne ni texte
+identifiable) occupent les marges que les dessins ne peuvent pas remplir —
+le patron des travées de services, le seul que le testeur n'avait pas
+signalé. **Règle apprise** : un dessin au trait s'agrandit jusqu'à sa
+hauteur d'écran, pas au-delà ; un dessin étroit (lampadaire, 0,55) ne
+remplit jamais un carré — il reçoit **la planche**, deux filets haut et bas,
+comme une planche d'architecte a son cadre.
+
+**Le déclenchement des révélations remonte à 62 %.** Mesuré au protocole du
+lecteur (crans de 150 px, pause de 750 ms), 23 blocs sur 26 finissaient leur
+geste hors du regard à -18 %. À -38 %, le geste se joue entre 58 % et 35 %
+de l'écran. Le chronomètre au défilement continu disait vrai sur un geste
+que personne ne fait pour lire.
+
+**Règle de fer n° 1, rappelée par un bug** : les traits de cote portaient
+`scaleX(0)` hors de `html.mouvement` — invisibles sans script. Tout état de
+départ d'une animation vit sous `html.mouvement`, sans exception.
+
