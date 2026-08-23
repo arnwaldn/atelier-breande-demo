@@ -29,12 +29,15 @@ Astro 7 en sortie statique, Tailwind CSS 4, hébergement Vercel. Aucun framework
 JavaScript côté client.
 
 Ce choix n'est pas une coquetterie : sur une vitrine, un socle applicatif se
-paie sur chaque page, à chaque visite, pour des fonctions dont un site de cinq
-pages n'a pas l'usage.
+paie sur chaque page, à chaque visite, pour des fonctions dont un site de six
+pages n'a pas l'usage. Les six pages forment d'ailleurs un parcours continu :
+de l'accueil à la page contact, chaque bas de page annonce la suivante et y
+conduit de lui-même, par une transition en stores — sans JavaScript ou en
+mouvement réduit, l'annonce reste un lien ordinaire.
 
 ## Ce que la chaîne de construction refuse de laisser passer
 
-`npm run build` enchaîne quatre gardes, et la construction échoue si l'une
+`npm run build` enchaîne cinq gardes, et la construction échoue si l'une
 d'elles trouve quelque chose :
 
 | Garde | Ce qu'elle interdit |
@@ -43,11 +46,13 @@ d'elles trouve quelque chose :
 | `verifier-poids` | dépassement du budget de poids, poste par poste |
 | `verifier-typographie` | apostrophe droite, espace insécable manquante devant `?` `!` `:` `;` |
 | `verifier-fiction` | une page qui ne dit pas qu'elle est une démonstration |
+| `verifier-composition` | une bande verticale vide de plus de 120 px, sur deux gabarits d'écran |
 
-Une cinquième, `npm run verifier-notes`, mesure les quatre notes de Lighthouse
-sur deux profils et bloque l'intégration continue si elles descendent sous les
-seuils. Elle mesure aussi **la note de rapidité**, qui est la seule à varier —
-et donc la seule qui vaille d'être gardée.
+Les quatre notes, elles, se mesurent avec `npm run mesurer-psi` — par l'API
+PageSpeed Insights, c'est-à-dire chez Google, sur le site déployé, en trois
+tirages dont on retient le plancher. Jamais sur la machine qui construit :
+un Lighthouse local mesure la charge de la machine autant que le site (90
+puis 71 sur la même page, constaté le 19/08/2026).
 
 ## Les images
 

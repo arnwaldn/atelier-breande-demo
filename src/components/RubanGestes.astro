@@ -114,6 +114,8 @@ const TEMPERATURES: Record<string, 'creer' | 'restaurer' | 'conseiller'> = {
   </div>
 </section>
 
-{/* Sous 64 rem, le ruban defile nativement : ce pilote tient le trait actif a
-    jour. Sans script, le premier trait est plein des le HTML (ci-dessus). */}
+{/* Sous 64 rem : le scrub pilote la bande (lot 6, 23/08) et tient lui-meme
+    les traits — ce pilote-ci ne sert plus que le repli au doigt (JS actif +
+    mouvement reduit), et se retire de lui-meme sous data-ruban-pilote (voir
+    son en-tete). Sans script, le premier trait est plein des le HTML. */}
 <script>import '../scripts/ruban-mobile';</script>

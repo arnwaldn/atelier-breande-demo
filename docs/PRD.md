@@ -2,6 +2,16 @@
 
 Rôle : Product Manager. Livrable = contrat de contenu pour le rédacteur, pas de prose finale.
 Date : 2026-08-19. Site actuel constaté : 3 pages, ~5,5 Ko de texte.
+
+> **État livré (clôture du 24/08/2026)** — le site compte finalement
+> **six pages** (les cinq du plan + `/mentions-legales`), reliées en
+> **parcours continu** (« le fleuve », demande client du 23/08) : chaque bas
+> de page annonce la page suivante et y navigue de lui-même, transition en
+> stores sur View Transitions natives ; le ruban des gestes de l'accueil se
+> traverse au déroulement vertical à toutes les largeurs (défilement natif
+> piloté sur mobile). Notes PSI au plancher (3 tirages) : 99, l'accueil et
+> le contact à 100. Le détail des décisions vit dans `decisions/ADR-002`
+> (amendée deux fois le 23/08) et le journal de recette.
 Nom arrêté par le client ce jour : **Atelier Bréande** (remplace « Atelier Lumen »).
 
 ---

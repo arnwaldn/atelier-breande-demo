@@ -6,9 +6,13 @@
 # publiee ni gardee. Une note qu'on refuse de garder PARCE QU'ELLE BOUGE est
 # exactement celle qu'il fallait garder ; les notes stables se gardent seules.
 #
-# Les mesures Lighthouse ne sont volontairement PAS dans `npm run build` : une
-# garde d'une minute imposee a chaque construction locale finit desactivee,
-# ce qui est pire que pas de garde du tout.
+# Les NOTES ne se mesurent plus ici (cloture du 24/08) : Lighthouse execute
+# sur le runner mesure la charge du runner autant que le site — la lecon du
+# 19/08 sur le poste (90 puis 71 sur la meme page) vaut pour toute machine
+# partagee. La mesure de reference est l'API PageSpeed Insights (executee
+# chez Google, 3 tirages, plancher retenu) : `npm run mesurer-psi`, lancee
+# sur le site DEPLOYE apres chaque mise en production. Ce que la CI garde :
+# types, gardes de build, campagne Playwright — tout ce qui est deterministe.
 
 name: verification
 
@@ -50,9 +54,6 @@ jobs:
       - name: Campagne de tests, deux profils
         run: npm test
 
-      - name: Les quatre notes, deux profils
-        run: npm run verifier-notes
-
       - name: Conserver les traces en cas d'echec
         if: failure()
         uses: actions/upload-artifact@v4
@@ -61,5 +62,4 @@ jobs:
           path: |
             playwright-report/
             test-results/
-            mesures/
           retention-days: 14

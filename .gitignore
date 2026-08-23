@@ -19,3 +19,6 @@ playwright-report/
 # le livrable. 105 Mo pour 201 fichiers, soit l'essentiel du poids du depot.
 # Ils restent sur le disque, ils ne sont simplement plus suivis (20/08/2026).
 docs/_invivo/
+
+# Sorties de mesures locales (la reference est PSI, mesuree chez Google)
+mesures/

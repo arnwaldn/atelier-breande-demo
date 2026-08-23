@@ -3366,9 +3366,11 @@ html.lenis {
      au soir) : la lumière ne bouge pas, c'est la pièce qui passe dessous.
      Socle ancré en bas, jamais inset: 0 (règle du voile ci-dessus). Écrite
      par demarrerRuban() DANS LA MÊME boucle que --ruban-image-x (voir
-     effets-scroll.ts) : zéro déclencheur de plus. Desktop seulement, comme
-     tout le reste du ruban piloté : rognée par overflow: hidden posé sur
-     .ruban-gestes__panneau juste au-dessus, dans ce même palier. */
+     effets-scroll.ts) : zéro déclencheur de plus. Desktop seulement — PAS
+     « comme le reste du ruban » : depuis le lot 6 le scrub pilote TOUTES
+     les largeurs, seule cette ombre reste un ornement du grand écran —
+     rognée par overflow: hidden posé sur .ruban-gestes__panneau juste
+     au-dessus, dans ce même palier. */
   .ruban-gestes__panneau::after {
     content: '';
     position: absolute;
