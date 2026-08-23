@@ -188,20 +188,18 @@ test.describe('le fleuve', () => {
     // Un vrai GESTE d'usager : le déclencheur écoute la molette/le doigt,
     // pas les déplacements programmatiques (window.scrollTo n'arme rien —
     // c'est le même canal qu'une restauration de position).
-    await page.mouse.wheel(0, 400);
-    // Le lissage (Lenis) anime encore vers SA cible : un scrollTo lancé
-    // pendant l'animation est écrasé (mesuré : scrollY retombe à 400).
-    await page.waitForTimeout(900);
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    // La touche Fin : un GESTE qui arme le fleuve (TOUCHES_DEFILEMENT) ET
+    // un saut de défilement natif que le lissage Lenis n'écrase pas — la
+    // molette suivie d'un scrollTo était une course contre l'animation
+    // Lenis (scrollY retombait à la cible du lissage, mesuré).
+    await page.locator('body').press('End');
     await page.waitForURL('**/latelier', { timeout: 8000 });
     expect(new URL(page.url()).pathname).toBe('/latelier');
   });
 
   test('le retour arrière ne ré-embarque pas, et le fleuve se réarme au geste suivant', async ({ page }) => {
     await page.goto('/');
-    await page.mouse.wheel(0, 400);
-    await page.waitForTimeout(900); // laisser le lissage se poser (cf. supra)
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.locator('body').press('End'); // cf. supra : geste + saut natif
     await page.waitForURL('**/latelier', { timeout: 8000 });
     await page.goBack();
     expect(new URL(page.url()).pathname).toBe('/');
@@ -211,11 +209,9 @@ test.describe('le fleuve', () => {
     // Un geste réel : REMONTER puis redescendre (le geste du bêta-test du
     // 23/08) — le déclencheur exige un vrai geste ET un nouveau
     // franchissement du seuil de visibilité du bandeau.
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await page.waitForTimeout(300);
-    await page.mouse.wheel(0, 400);
-    await page.waitForTimeout(900); // idem : le lissage d'abord
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.locator('body').press('Home');
+    await page.waitForTimeout(400);
+    await page.locator('body').press('End');
     await page.waitForURL('**/latelier', { timeout: 8000 });
     expect(new URL(page.url()).pathname).toBe('/latelier');
   });

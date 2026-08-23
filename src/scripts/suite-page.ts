@@ -118,3 +118,8 @@ function demarrer(): void {
 }
 
 demarrer();
+
+// Ce fichier est un MODULE (scope isole) : sans cet export, TypeScript le
+// traite en script global et sa fonction demarrer() entre en collision avec
+// celle des autres pilotes (ts2393) — la CI l'a signale a la cloture.
+export {};
