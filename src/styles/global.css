@@ -3027,6 +3027,42 @@ html.lenis {
 .ruban-gestes {
   position: relative;
 }
+/* LE SCRUB A TOUTES LES LARGEURS — lot 6 (23/08/2026, demande du client) :
+   sur mobile aussi, la bande se traverse au deroulement vertical de la
+   page. La hauteur reservee et la fenetre collante n'existent que sous
+   html.js (sans script : bande au doigt, hauteur naturelle), et le bloc
+   prefers-reduced-motion plus bas les annule (bande au doigt aussi).
+   64 rem redefinit ses propres valeurs plus loin. */
+:where(html.js) .ruban-gestes {
+  height: calc(300svh + 300px);
+}
+:where(html.js) .ruban-gestes__fenetre {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+}
+.ruban-gestes__piste {
+  transform: translate3d(var(--ruban-x, 0px), 0, 0);
+  will-change: transform;
+}
+.ruban-gestes__image-mouvement {
+  transform: translate3d(var(--ruban-image-x, 0px), 0, 0);
+}
+/* Les traits de progression suivent le PILOTE : des que le scrub prend la
+   main (data-ruban-pilote), le jeu epingle dans la fenetre collante
+   s'affiche et le jeu mobile (sous le ruban, invisible pendant le sticky)
+   se retire — quel que soit l'ecran. */
+.ruban-gestes[data-ruban-pilote] .ruban-gestes__reperes--mobile {
+  display: none;
+}
+.ruban-gestes[data-ruban-pilote] .ruban-gestes__reperes--epingle {
+  display: flex;
+  gap: 0.5rem;
+  position: absolute;
+  z-index: 3;
+  left: var(--marge-page);
+  bottom: 1.2rem;
+}
 .ruban-gestes__fenetre {
   overflow-x: auto;
   overflow-y: hidden;
@@ -3259,17 +3295,11 @@ html.lenis {
      RACCOURCI d'autant la course utile du panneau « Conseiller », qui
      n'avait déjà pas de marge à céder — la course s'allonge, elle ne se
      redistribue pas. */
+  /* Sticky et transform sont poses en base depuis le lot 6 (scrub a
+     toutes les largeurs) ; seul l'ordre de grandeur de la course change
+     ici : plus long sur grand ecran. */
   :where(html.js) .ruban-gestes {
     height: calc(340svh + 500px);
-  }
-  :where(html.js) .ruban-gestes__fenetre {
-    position: sticky;
-    top: 0;
-    height: 100svh;
-  }
-  .ruban-gestes__piste {
-    transform: translate3d(var(--ruban-x, 0px), 0, 0);
-    will-change: transform;
   }
   .ruban-gestes__panneau {
     /* 86vw et non 78vw (recette DA du 19/08) : le panneau redevient aussi
@@ -3519,6 +3549,48 @@ html.lenis {
 }
 
 /* ==========================================================================
+   LE BANDEAU DE SUITE — lot 6 (23/08/2026), le fleuve. En bas des quatre
+   premieres pages du parcours, il remplace le pied complet : l'annonce de
+   la page suivante en grande casse, la mention de fiction (c'est un
+   <footer> — la garde verifier-fiction le controle comme les autres), et le
+   declencheur (src/scripts/suite-page.ts).
+   ========================================================================== */
+.suite-page {
+  padding-block: var(--air-courant) var(--air-serie);
+  background-color: var(--color-breande-nuit-profonde);
+}
+.suite-page__lien {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 1.2rem;
+  margin-top: 0.8rem;
+  font-family: var(--font-display);
+  font-variation-settings: 'WONK' 1;
+  font-size: var(--t-section);
+  line-height: 1.05;
+  color: var(--color-breande-paper);
+  text-decoration: none;
+}
+.suite-page__lien::after {
+  /* La fleche — en pseudo-element, comme le tiret des .etiquette : rien a
+     controler comme texte (elle est decorative), meme geste au survol. */
+  content: '92';
+  font-family: var(--font-body);
+  font-size: 0.5em;
+  color: var(--color-breande-laiton-clair);
+  transition: transform var(--ms-survol) var(--ease-etat);
+}
+.suite-page__lien:hover::after,
+.suite-page__lien:focus-visible::after {
+  transform: translateX(0.4em);
+}
+.suite-page__fiction {
+  margin-top: 2.2rem;
+  font-size: var(--t-etiquette);
+  color: var(--color-breande-muted);
+}
+
+/* ==========================================================================
    TRANSITIONS ENTRE PAGES (lot « lumière » du 19/08 au soir) — navigation
    NATIVE du navigateur, zéro octet de JS : ClientRouter reste écarté (choix
    d'architecture, chaque navigation est un document neuf). En-tête et pied
@@ -3536,15 +3608,55 @@ html.lenis {
 .entete {
   view-transition-name: entete-site;
 }
-.pied-de-page {
-  view-transition-name: pied-de-page-site;
+/* LES STORES — lot 6 (23/08/2026), reference du client :
+   Hiro-kiii/Scroll-Transition (le code du tutoriel Codrops « masques SVG en
+   grille et stores », MIT) — la meme famille que le volet des images. En
+   CSS pur sur les pseudo-elements natifs : l'ancienne page se retire par
+   stores horizontaux qui se ferment, la nouvelle se decouvre par
+   l'ouverture inverse. Rien ne GLISSE : la page est decouverte sur place —
+   ce n'est pas le diaporama que l'ADR-002 refuse, et le renversement
+   (navigation liee au defilement) est trace dans son amendement du 23/08.
+   Six bandes (100 % / 6 = 16,67 % de hauteur chacune), duree --ms-revele,
+   courbe --ease-etat : aucun jeton nouveau. Sous mouvement reduit, la regle
+   0.01ms sur ::view-transition-* (plus haut) neutralise tout. */
+/* La part NOIRE de chaque bande est une propriete TYPEE : c'est elle qui
+   s'anime, et le degrade se re-rend a chaque image. Un masque a bandes
+   fixes ne se « ferme » ni par mask-size (qui zoome un motif repete sans
+   jamais decouvrir) ni par interpolation de gradient (non interpolable) —
+   premiere version fautive, corrigee avant d'etre vue. Sans @property
+   (navigateurs anciens), la valeur saute sans interpoler : la transition
+   reste une transition, juste sans le geste. */
+@property --stores-part {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 16.67%;
+}
+@keyframes stores-fermer {
+  from { --stores-part: 16.67%; }
+  to { --stores-part: 0%; }
+}
+@keyframes stores-ouvrir {
+  from { --stores-part: 0%; }
+  to { --stores-part: 16.67%; }
 }
 ::view-transition-group(root) {
-  animation-duration: var(--ms-survol);
+  animation-duration: var(--ms-revele);
 }
-::view-transition-old(root),
+::view-transition-old(root) {
+  mask-image: repeating-linear-gradient(
+    to bottom,
+    black 0 var(--stores-part),
+    transparent var(--stores-part) 16.67%
+  );
+  animation: stores-fermer var(--ms-revele) var(--ease-etat) both;
+}
 ::view-transition-new(root) {
-  animation-timing-function: var(--ease-etat);
+  mask-image: repeating-linear-gradient(
+    to bottom,
+    black 0 var(--stores-part),
+    transparent var(--stores-part) 16.67%
+  );
+  animation: stores-ouvrir var(--ms-revele) var(--ease-etat) both;
 }
 
 /* LE SEUL MORPHING DU SITE — la photo d'une carte de collection vers

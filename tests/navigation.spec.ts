@@ -62,7 +62,9 @@ test.describe('navigation', () => {
   });
 
   test('le lien « Mentions légales » du pied de page fonctionne', async ({ page }) => {
-    await page.goto('/');
+    // Depuis le lot 6 (le fleuve), seul /contact porte le pied complet :
+    // les quatre premières pages s'achèvent sur le bandeau de suite.
+    await page.goto('/contact');
     await page.locator('footer a[href="/mentions-legales"]').click();
     expect(new URL(page.url()).pathname).toBe('/mentions-legales');
   });
@@ -131,5 +133,61 @@ test.describe('navigation', () => {
       const reponse = await request.get(chemin);
       expect(reponse.status(), `lien interne mort : ${chemin}`).toBe(200);
     }
+  });
+});
+
+/**
+ * LE FLEUVE (lot 6, 23/08/2026 — demande du client) : de l'accueil à
+ * /contact, chaque page s'achève sur un bandeau de suite qui annonce la
+ * suivante et, quand le mouvement est permis, y navigue automatiquement
+ * une fois le bandeau pleinement visible. Trois invariants testés ici :
+ *  - le bandeau est un vrai lien ET porte la mention de fiction ;
+ *  - /contact, fin du parcours, garde le pied complet ;
+ *  - sous mouvement réduit, AUCUNE navigation automatique (le lien fait foi).
+ */
+const FLEUVE = [
+  { depuis: '/', vers: '/latelier' },
+  { depuis: '/latelier', vers: '/collections' },
+  { depuis: '/collections', vers: '/services' },
+  { depuis: '/services', vers: '/contact' },
+] as const;
+
+test.describe('le fleuve', () => {
+  for (const etape of FLEUVE) {
+    test(`${etape.depuis} annonce ${etape.vers} dans son bandeau de suite`, async ({ page }) => {
+      await page.goto(etape.depuis);
+      const bandeau = page.locator('[data-suite-page]');
+      await expect(bandeau).toHaveCount(1);
+      await expect(bandeau.locator('[data-suite-lien]')).toHaveAttribute('href', etape.vers);
+      // La garde de fiction ne s'affaiblit pas d'un caractère : le bandeau
+      // est un <footer> et il porte la mention.
+      await expect(bandeau).toContainText('fictif');
+    });
+  }
+
+  test('/contact, fin du parcours, garde le pied de page complet', async ({ page }) => {
+    await page.goto('/contact');
+    await expect(page.locator('[data-suite-page]')).toHaveCount(0);
+    await expect(page.locator('footer a[href="/mentions-legales"]')).toHaveCount(1);
+  });
+
+  test('sous mouvement réduit, aucune navigation automatique en bas de page', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    // Plus long que les deux essais d'armement (1 200 ms) + la temporisation
+    // (600 ms) : si le déclencheur devait partir à tort, il serait parti.
+    await page.waitForTimeout(2600);
+    expect(new URL(page.url()).pathname).toBe('/');
+    // Le lien, lui, reste la navigation.
+    await expect(page.locator('[data-suite-lien]')).toHaveAttribute('href', '/latelier');
+  });
+
+  test('avec le mouvement permis, le bas de page navigue vers la suite', async ({ page }) => {
+    await page.goto('/');
+    // Un vrai défilement d'usager (le déclencheur exige d'avoir défilé).
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.waitForURL('**/latelier', { timeout: 8000 });
+    expect(new URL(page.url()).pathname).toBe('/latelier');
   });
 });

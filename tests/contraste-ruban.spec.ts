@@ -54,20 +54,15 @@ test.describe('contraste du ruban des gestes — preuve sur pixels', () => {
         await page.goto('/');
         await attendreImmobilite(page);
 
-        // Amène le panneau « Conseiller » (dernier des trois) dans la fenêtre —
-        // scrub GSAP à 1440 (desktop, mouvement permis), glissement natif de
-        // la bande à 360 (sous 64 rem, aucun scrub n'y est jamais posé).
-        const zone = await page.evaluate(async (estMobile) => {
+        // Amène le panneau « Conseiller » (dernier des trois) dans la fenêtre.
+        // Depuis le lot 6 (23/08/2026), le scrub pilote la bande À TOUTES les
+        // largeurs : le glissement natif (scrollLeft) que ce test utilisait à
+        // 360 est neutralisé par [data-ruban-pilote] — les deux largeurs
+        // passent par le MÊME geste que le visiteur : le défilement vertical.
+        const zone = await page.evaluate(async () => {
           const panneaux = Array.from(document.querySelectorAll<HTMLElement>('.ruban-gestes__panneau'));
           const dernier = panneaux[panneaux.length - 1];
-          if (estMobile) {
-            // Amène d'abord la SECTION dans la fenêtre verticalement (elle
-            // est loin sous la flottaison), puis glisse la bande au sein de
-            // sa propre fenêtre horizontale — deux axes indépendants.
-            document.querySelector<HTMLElement>('[data-ruban]')!.scrollIntoView();
-            const fenetre = document.querySelector<HTMLElement>('[data-ruban-fenetre]')!;
-            fenetre.scrollLeft = dernier.offsetLeft;
-          } else {
+          {
             // ON MESURE L'ÉTAT QUE LE VISITEUR LIT, PAS UNE FRACTION DE LA
             // COURSE. Le repère « 98 % de la section » était arbitraire : depuis
             // l'ajout du palier d'entrée (les 500 premiers pixels où le ruban
@@ -94,8 +89,7 @@ test.describe('contraste du ruban des gestes — preuve sur pixels', () => {
               window.scrollTo(0, bas * 0.98);
             }
           }
-          // Laisse Lenis/ScrollTrigger (desktop) ou le défilement natif
-          // (mobile) digérer la position avant de mesurer.
+          // Laisse ScrollTrigger digérer la position avant de mesurer.
           await new Promise((r) => setTimeout(r, 500));
           // Zone restreinte : union des rectangles du TITRE et du CORPS,
           // le lien (`.ruban-gestes__lien`) volontairement exclu — voir
@@ -114,7 +108,7 @@ test.describe('contraste du ruban des gestes — preuve sur pixels', () => {
             w: Math.round(droite - gauche),
             h: Math.round(bas - haut),
           };
-        }, largeur === 360);
+        });
 
         expect(zone.w, 'zone de légende introuvable ou nulle').toBeGreaterThan(0);
         expect(zone.h, 'zone de légende introuvable ou nulle').toBeGreaterThan(0);

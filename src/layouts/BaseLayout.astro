@@ -3,6 +3,7 @@ import '../styles/global.css';
 import SeoHead from '../components/SeoHead.astro';
 import EnTete from '../components/EnTete.astro';
 import PiedDePage from '../components/PiedDePage.astro';
+import SuitePage from '../components/SuitePage.astro';
 import EchelleKelvins from '../components/EchelleKelvins.astro';
 import { horaires as horairesContact } from '../data/contact-infos';
 
@@ -18,6 +19,15 @@ interface Props {
       identique sur les six pages. */
   piedZone?: string;
   piedHoraires?: string;
+  /**
+   * LE FLEUVE (lot 6, 23/08/2026) : si la page a une suivante dans le
+   * parcours accueil -> contact, elle finit sur le bandeau de suite (qui
+   * porte la mention de fiction et le declencheur) A LA PLACE du pied
+   * complet — le pied n'apparait qu'a la fin du parcours (/contact) et sur
+   * les pages hors fleuve (fiches, mentions legales). Le prefetch de la
+   * suivante part du <head> : elle est en cache quand la transition joue.
+   */
+  suite?: { href: string; nom: string };
 }
 const {
   title,
@@ -25,6 +35,7 @@ const {
   heroPleinEcran = false,
   piedZone = 'Lyon et la métropole, jusqu’à 60 km, sur rendez-vous',
   piedHoraires = `${horairesContact.semaine} ; ${horairesContact.samedi}`,
+  suite,
 } = Astro.props;
 ---
 <!doctype html>
@@ -49,6 +60,7 @@ const {
       impose de le recalculer avec openssl dgst -sha256 -binary | openssl base64
     */}
     <script is:inline>document.documentElement.classList.add('js')</script>
+    {suite && <link rel="prefetch" href={suite.href} />}
   </head>
   <body class="grain">
     {/* LE VARIATEUR, branché (recette DA du 19/08 au soir) — un seul calque,
@@ -86,7 +98,7 @@ const {
       <slot />
     </main>
 
-    <PiedDePage zone={piedZone} horaires={piedHoraires} />
+    {suite ? <SuitePage href={suite.href} nom={suite.nom} /> : <PiedDePage zone={piedZone} horaires={piedHoraires} />}
 
     {/* L'aiguilleur de la couche animée — voir src/scripts/orchestration.ts. */}
     <script>import '../scripts/orchestration';</script>

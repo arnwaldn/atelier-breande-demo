@@ -1,0 +1,44 @@
+---
+/**
+ * SuitePage.astro — le bandeau de suite du fleuve (lot 6, 23/08/2026).
+ *
+ * Le site est un parcours continu (demande du client) : de l'accueil a
+ * /contact, chaque page s'acheve sur ce bandeau, qui annonce la suivante et
+ * declenche la navigation quand le visiteur arrive au fond
+ * (src/scripts/suite-page.ts). /contact garde le pied complet ; les fiches
+ * de piece et les mentions legales, hors parcours, aussi.
+ *
+ * TROIS INVARIANTS, non negociables :
+ *  - c'est un <footer> et il porte la mention de FICTION : la garde
+ *    verifier-fiction exige « fictif » dans le footer de CHAQUE page — ce
+ *    bandeau la satisfait sans qu'elle soit affaiblie d'un caractere ;
+ *  - l'annonce est un VRAI lien <a> : sans JavaScript ou en mouvement
+ *    reduit, il n'y a pas d'auto-navigation — le lien EST la navigation
+ *    (regle de fer n.1, etendue au deplacement) ;
+ *  - la navigation automatique est une navigation VRAIE (location.assign) :
+ *    l'historique du navigateur reste normal, le bouton retour marche.
+ */
+interface Props {
+  /** Chemin de la page suivante du fleuve. */
+  href: string;
+  /** Son nom, en bas de casse, comme le menu. */
+  nom: string;
+}
+const { href, nom } = Astro.props;
+---
+
+<footer class="suite-page" data-suite-page>
+  <div class="contenant">
+    <p class="etiquette">la suite</p>
+    {/* La fleche est un ::after CSS, comme le tiret des .etiquette : un
+        caractere isole dans un span declenchait le controle de contraste
+        d'axe (« only non-text characters ») alors qu'elle est decorative. */}
+    <a class="suite-page__lien" href={href} data-suite-lien>{nom}</a>
+    <p class="suite-page__fiction">
+      Site fictif de démonstration — Atelier Bréande n’existe pas.
+    </p>
+  </div>
+</footer>
+
+{/* Le déclencheur du fleuve — voir son en-tête pour les garde-fous. */}
+<script>import '../scripts/suite-page';</script>

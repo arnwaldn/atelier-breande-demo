@@ -47,7 +47,7 @@ const SELECTEUR_PANNEAU = '.ruban-gestes__panneau';
 const SELECTEUR_LEGENDE = '[data-ruban-legende]';
 const SELECTEUR_ETIQUETTE_KELVIN = '[data-echelle-valeur]';
 const SELECTEUR_ENTETE = '[data-entete]';
-const SELECTEUR_REPERE = '[data-ruban-repere]';
+const SELECTEUR_REPERE = '[data-ruban-repere], [data-ruban-repere-mobile]';
 
 /** Sous ce seuil, le ruban reste une bande défilable au doigt (voir
  *  global.css) : aucun déclencheur n'y est posé. Même seuil que le reste du
@@ -135,7 +135,10 @@ const PLAGE_HYSTERESIS_LEGENDE = 0.18;
  *  (voir .ruban-gestes, global.css) : la translation reste à 0 le temps de
  *  ce premier palier, puis rattrape sur le reste de la course — d'où la
  *  progression RETARDÉE ci-dessous, jamais `soi.progress` brut. */
+/* 500 px sur desktop ; sur un ecran etroit la course totale est plus courte
+   (300svh contre 340svh + 500), le palier d'entree se proportionne. */
 const SEUIL_PALIER_PX = 500;
+const SEUIL_PALIER_MOBILE_PX = 220;
 
 /** Un ruban : mesure sa piste, ses images et ses panneaux une fois par
  *  rafraîchissement, applique la translation à chaque image via --ruban-x /
@@ -237,7 +240,9 @@ function demarrerRuban(section: HTMLElement): (() => void) | void {
     // légende encore assez visible, à l'instant précis d'une frontière) :
     // aucun trait plein plutôt qu'un choix arbitraire.
     reperes.forEach((repere, i) => {
-      repere.classList.toggle('ruban-gestes__repere--actif', i === legendeActiveIndex);
+      // Modulo : depuis le lot 6, la liste porte les DEUX jeux de reperes
+      // (epingles + mobiles), trois traits chacun pour trois panneaux.
+      repere.classList.toggle('ruban-gestes__repere--actif', i % legendes.length === legendeActiveIndex);
     });
   };
 
@@ -308,7 +313,8 @@ function demarrerRuban(section: HTMLElement): (() => void) | void {
       // l'affectation de la constante ci-dessous ne soit terminée (zone
       // morte temporelle) ; `soi`, lui, EST déjà l'instance complète.
       const courseTotale = soi.end - soi.start;
-      const seuil = courseTotale > 0 ? SEUIL_PALIER_PX / courseTotale : 0;
+      const palierPx = window.matchMedia(SEUIL_DESKTOP).matches ? SEUIL_PALIER_PX : SEUIL_PALIER_MOBILE_PX;
+      const seuil = courseTotale > 0 ? palierPx / courseTotale : 0;
       const diviseur = 1 - seuil;
       const progression = diviseur > 0 ? Math.max(0, (soi.progress - seuil) / diviseur) : 0;
 
@@ -730,14 +736,16 @@ function demarrerProximite(grille: HTMLElement): (() => void) | void {
 export function demarrerEffetsScroll(): (() => void) | void {
   const nettoyages: Array<() => void> = [];
 
-  // LE RUBAN — accueil seulement, desktop seulement (voir l'en-tête de ce
-  // fichier) : sous 64 rem, la piste reste la bande défilable au doigt
-  // posée par global.css, aucun déclencheur, aucun octet de plus.
-  if (window.matchMedia(SEUIL_DESKTOP).matches) {
-    for (const section of document.querySelectorAll<HTMLElement>(SELECTEUR_SECTION)) {
-      const nettoyage = demarrerRuban(section);
-      if (nettoyage) nettoyages.push(nettoyage);
-    }
+  // LE RUBAN — accueil seulement, TOUTES largeurs depuis le lot 6
+  // (23/08/2026, demande du client : « sur mobile, le défilement de la
+  // première animation photo se fasse automatiquement au déroulement de la
+  // page, comme sur ordinateur »). Sous 64 rem, la bande au doigt reste
+  // l'état SANS script et sous mouvement réduit (règle de fer n° 1) ; dès
+  // que ce module pilote, data-ruban-pilote neutralise le défilement natif,
+  // exactement comme en desktop.
+  for (const section of document.querySelectorAll<HTMLElement>(SELECTEUR_SECTION)) {
+    const nettoyage = demarrerRuban(section);
+    if (nettoyage) nettoyages.push(nettoyage);
   }
 
   // LES QUATRE AUTRES GESTES — toutes largeurs, une page au plus les
