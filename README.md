@@ -56,11 +56,10 @@ puis 71 sur la même page, constaté le 19/08/2026).
 
 ## Les images
 
-Toutes les images de ce site ont été produites par un outil de génération
-d'images par intelligence artificielle, pour ce projet et pour lui seul. Elles
-ne représentent aucune personne, aucun lieu, aucun atelier et aucun objet réels,
-et aucun visage n'y figure. Cette information est donnée au titre de l'article
-50 du règlement européen sur l'intelligence artificielle.
+Toutes les images de ce site sont des images de synthèse, produites pour ce
+projet et pour lui seul. Elles ne représentent aucune personne, aucun lieu,
+aucun atelier et aucun objet réels, et aucun visage n'y figure. Cette
+information est donnée au titre de l'article 50 du règlement (UE) 2024/1689.
 
 ## Faire tourner le site
 
